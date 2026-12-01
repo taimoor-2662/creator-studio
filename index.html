@@ -6,41 +6,44 @@
     <title>Viral Clip Generator</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap');
-        :root { --bg: #0f172a; --card: #1e293b; --input: #0f172a; --primary: #3b82f6; --accent: #ef4444; --text: #f8fafc; }
+        :root { --bg: #0f172a; --card: #1e293b; --input: #0f172a; --primary: #3b82f6; --accent: #ef4444; --text: #f8fafc; --border: #334155; }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; }
         body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 1rem; display: flex; flex-direction: column; align-items: center; }
         .header { text-align: center; margin: 2rem 0; }
         .header h1 { font-size: 2.5rem; font-weight: 900; background: linear-gradient(to right, #3b82f6, #ef4444); -webkit-background-clip: text; color: transparent; }
-        .card { background: var(--card); padding: 1.5rem; border-radius: 1rem; width: 100%; max-width: 800px; border: 1px solid #334155; }
+        .card { background: var(--card); padding: 1.5rem; border-radius: 1rem; width: 100%; max-width: 800px; border: 1px solid var(--border); }
         
         /* Upload UI */
-        .upload-box { border: 2px dashed #475569; padding: 3rem; text-align: center; border-radius: 1rem; cursor: pointer; transition: 0.2s; margin-bottom: 1rem; }
+        .upload-box { border: 2px dashed #475569; padding: 2rem; text-align: center; border-radius: 1rem; cursor: pointer; transition: 0.2s; margin-bottom: 1.5rem; }
         .upload-box:hover { border-color: var(--primary); background: rgba(59, 130, 246, 0.1); }
         input[type="file"] { display: none; }
         
-        /* Editor UI */
-        #editor-ui { display: none; }
-        .video-container { background: #000; border-radius: 0.5rem; overflow: hidden; margin-bottom: 1rem; display: flex; justify-content: center; }
-        video { max-width: 100%; max-height: 400px; }
-        
-        .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+        /* Video Preview */
+        .video-container { background: #000; border-radius: 0.5rem; overflow: hidden; margin-bottom: 1.5rem; display: flex; justify-content: center; align-items: center; min-height: 200px; border: 1px solid var(--border); }
+        video { max-width: 100%; max-height: 400px; display: none; }
+        .no-video-text { color: #64748b; font-weight: bold; }
+
+        /* Controls Grid */
+        .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
         @media (max-width: 600px) { .controls { grid-template-columns: 1fr; } }
         
         .input-group { display: flex; flex-direction: column; }
         .input-group label { font-size: 0.9rem; color: #94a3b8; margin-bottom: 0.5rem; font-weight: 700; }
-        input[type="number"], select { background: var(--input); border: 1px solid #334155; padding: 0.75rem; border-radius: 0.5rem; color: white; font-size: 1rem; }
+        input[type="number"], select { background: var(--input); border: 1px solid var(--border); padding: 0.75rem; border-radius: 0.5rem; color: white; font-size: 1rem; outline: none; }
+        input[type="number"]:focus, select:focus { border-color: var(--primary); }
         
-        .btn { padding: 1rem; border-radius: 0.5rem; font-weight: 700; border: none; cursor: pointer; width: 100%; color: white; display: flex; justify-content: center; align-items: center; gap: 0.5rem; transition: 0.2s; font-size: 1rem; }
-        .btn-blue { background: var(--primary); }
-        .btn-red { background: var(--accent); }
+        .btn { padding: 1rem; border-radius: 0.5rem; font-weight: 700; border: none; cursor: pointer; width: 100%; color: white; display: flex; justify-content: center; align-items: center; gap: 0.5rem; transition: 0.2s; font-size: 1.1rem; background: var(--primary); margin-top: 1rem; }
         .btn:active { transform: scale(0.98); }
         .btn:disabled { opacity: 0.5; cursor: not-allowed; }
         
-        .ai-box { background: rgba(59, 130, 246, 0.1); border: 1px solid var(--primary); padding: 1rem; border-radius: 0.5rem; margin-bottom: 1rem; display: none; }
+        /* AI Suggestion Box */
+        .ai-box { background: rgba(59, 130, 246, 0.1); border: 1px solid var(--primary); padding: 1rem; border-radius: 0.5rem; margin-bottom: 1.5rem; display: none; }
         .ai-box h3 { color: var(--primary); margin-bottom: 0.5rem; font-size: 1.1rem; }
-        .clip-suggestion { background: var(--input); padding: 0.75rem; border-radius: 0.5rem; margin-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center; cursor: pointer; border: 1px solid #334155; transition: 0.2s; }
+        .clip-suggestion { background: var(--input); padding: 0.75rem; border-radius: 0.5rem; margin-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center; cursor: pointer; border: 1px solid var(--border); transition: 0.2s; }
         .clip-suggestion:hover { border-color: var(--primary); transform: translateX(5px); }
         
+        .warning-text { font-size: 0.75rem; color: #fbbf24; margin-top: 0.5rem; display: block; }
+
         canvas { display: none; }
         #loading { display: none; text-align: center; color: #3b82f6; font-weight: bold; margin-top: 1rem; }
     </style>
@@ -54,52 +57,62 @@
 
     <div class="card">
         <!-- UPLOAD SECTION -->
-        <div id="upload-section">
-            <label for="video-upload" class="upload-box">
-                <h2 style="margin-bottom: 0.5rem;">📁 Click to Upload Video</h2>
-                <p style="color: #94a3b8;">Select a .mp4 or .mov file from your device</p>
-            </label>
-            <input type="file" id="video-upload" accept="video/*" onchange="handleUpload(event)">
+        <label for="video-upload" class="upload-box">
+            <h2 style="margin-bottom: 0.5rem;">📁 Click to Upload Video</h2>
+            <p style="color: #94a3b8;">Select a .mp4 or .mov file from your device</p>
+        </label>
+        <input type="file" id="video-upload" accept="video/*" onchange="handleUpload(event)">
+
+        <!-- VIDEO PREVIEW -->
+        <div class="video-container" id="video-container">
+            <p class="no-video-text" id="no-video-text">No video uploaded yet</p>
+            <video id="preview-video" controls></video>
+        </div>
+        
+        <!-- AI SUGGESTIONS -->
+        <div class="ai-box" id="ai-box">
+            <h3>🔥 AI Detected Hype Moments</h3>
+            <p style="font-size: 0.85rem; color: #cbd5e1; margin-bottom: 1rem;">Click a moment to jump to that timestamp.</p>
+            <div id="suggestions-list"></div>
         </div>
 
-        <!-- EDITOR SECTION -->
-        <div id="editor-ui">
-            <div class="video-container">
-                <video id="preview-video" controls></video>
+        <!-- CONTROLS -->
+        <div class="controls">
+            <div class="input-group">
+                <label>Start Time (Seconds)</label>
+                <input type="number" id="start-time" value="0" step="1" min="0">
             </div>
-            
-            <!-- AI SUGGESTIONS -->
-            <div class="ai-box" id="ai-box">
-                <h3>🔥 AI Detected Hype Moments</h3>
-                <p style="font-size: 0.85rem; color: #cbd5e1; margin-bottom: 1rem;">Click a moment to jump to that timestamp.</p>
-                <div id="suggestions-list"></div>
+            <div class="input-group">
+                <label>End Time (Seconds)</label>
+                <input type="number" id="end-time" value="15" step="1" min="1">
             </div>
-
-            <div class="controls">
-                <div class="input-group">
-                    <label>Start Time (Seconds)</label>
-                    <input type="number" id="start-time" value="0" step="1">
-                </div>
-                <div class="input-group">
-                    <label>End Time (Seconds)</label>
-                    <input type="number" id="end-time" value="15" step="1">
-                </div>
-                <div class="input-group">
-                    <label>Aspect Ratio</label>
-                    <select id="aspect-ratio">
-                        <option value="9/16">9:16 (TikTok / Shorts)</option>
-                        <option value="1/1">1:1 (Instagram)</option>
-                        <option value="16/9">16:9 (YouTube)</option>
-                    </select>
-                </div>
-                <div class="input-group">
-                    <label>Action</label>
-                    <button class="btn btn-blue" onclick="generateClip()">✂️ Crop & Download Clip</button>
-                </div>
+            <div class="input-group">
+                <label>Aspect Ratio</label>
+                <select id="aspect-ratio">
+                    <option value="9/16">9:16 (TikTok / Shorts)</option>
+                    <option value="1/1">1:1 (Instagram)</option>
+                    <option value="16/9">16:9 (YouTube)</option>
+                </select>
             </div>
-            
-            <div id="loading">⏳ Rendering your clip... Please wait.</div>
+            <div class="input-group">
+                <label>Resolution</label>
+                <select id="resolution">
+                    <option value="140">140p (Ultra Low)</option>
+                    <option value="240">240p (Low)</option>
+                    <option value="360">360p</option>
+                    <option value="480">480p</option>
+                    <option value="720" selected>720p (HD Standard)</option>
+                    <option value="1080">1080p (Full HD)</option>
+                    <option value="1440">1440p (2K)</option>
+                    <option value="2160">2160p (4K)</option>
+                    <option value="4320">4320p (8K MAX)</option>
+                </select>
+                <span class="warning-text">⚠️ Warning: Rendering above 1440p in a browser may crash your device.</span>
+            </div>
         </div>
+
+        <button class="btn" onclick="generateClip()" id="generate-btn">✂️ Crop & Download Clip</button>
+        <div id="loading">⏳ Rendering your clip... Please wait. Do not close this tab.</div>
     </div>
 
     <!-- Hidden Canvas for Video Processing -->
@@ -118,23 +131,21 @@
             uploadedVideoURL = URL.createObjectURL(file);
             videoElement.src = uploadedVideoURL;
             
-            document.getElementById('upload-section').style.display = 'none';
-            document.getElementById('editor-ui').style.display = 'block';
+            videoElement.style.display = 'block';
+            document.getElementById('no-video-text').style.display = 'none';
+            document.getElementById('video-container').style.background = '#000';
 
             videoElement.onloadedmetadata = () => {
                 videoDuration = videoElement.duration;
-                document.getElementById('end-time').value = Math.min(30, Math.floor(videoDuration));
+                document.getElementById('end-time').value = Math.min(15, Math.floor(videoDuration));
                 document.getElementById('end-time').max = Math.floor(videoDuration);
                 document.getElementById('start-time').max = Math.floor(videoDuration);
                 
-                // Start AI Audio Analysis
                 analyzeAudioForHype(uploadedVideoURL);
             };
         }
 
-        // ------------------------------------------
-        // AI HYPE DETECTION (Audio Volume Analysis)
-        // ------------------------------------------
+        // AI HYPE DETECTION
         async function analyzeAudioForHype(url) {
             try {
                 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -142,10 +153,8 @@
                 const arrayBuffer = await response.arrayBuffer();
                 const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
                 
-                const channelData = audioBuffer.getChannelData(0); // Get left channel
+                const channelData = audioBuffer.getChannelData(0); 
                 const sampleRate = audioBuffer.sampleRate;
-                
-                // Calculate volume every 1 second
                 const seconds = Math.floor(audioBuffer.duration);
                 const volumes = [];
                 const samplesPerSecond = sampleRate;
@@ -153,27 +162,24 @@
                 for (let i = 0; i < seconds; i++) {
                     let sum = 0;
                     const startSample = i * samplesPerSecond;
-                    for (let j = 0; j < samplesPerSecond; j += 100) { // Check every 100th sample for speed
+                    for (let j = 0; j < samplesPerSecond; j += 100) { 
                         sum += Math.abs(channelData[startSample + j] || 0);
                     }
                     volumes.push(sum / (samplesPerSecond / 100));
                 }
 
-                // Find the peak volumes (hype moments)
                 const maxVol = Math.max(...volumes);
-                const threshold = maxVol * 0.8; // Top 20% of loudest moments
+                const threshold = maxVol * 0.8; 
                 
                 const hypeMoments = [];
                 volumes.forEach((vol, index) => {
                     if (vol > threshold && index > 2 && index < seconds - 15) {
-                        // Ensure we don't overlap suggestions
                         if (!hypeMoments.some(m => Math.abs(m - index) < 15)) {
                             hypeMoments.push(index);
                         }
                     }
                 });
 
-                // Show UI
                 const list = document.getElementById('suggestions-list');
                 list.innerHTML = '';
                 
@@ -195,11 +201,9 @@
                         list.appendChild(div);
                     });
                 }
-                
                 document.getElementById('ai-box').style.display = 'block';
             } catch (e) {
                 console.error("Audio analysis failed:", e);
-                // Failsafe suggestions
                 document.getElementById('suggestions-list').innerHTML = '<p style="color:#94a3b8;">Audio analysis failed. Please clip manually.</p>';
                 document.getElementById('ai-box').style.display = 'block';
             }
@@ -211,18 +215,19 @@
             return `${m}:${s < 10 ? '0' : ''}${s}`;
         }
 
-        // ------------------------------------------
-        // CLIP GENERATION (Canvas + MediaRecorder)
-        // ------------------------------------------
+        // CLIP GENERATION
         async function generateClip() {
+            if (!uploadedVideoURL) return alert("Please upload a video first!");
+
             const start = parseFloat(document.getElementById('start-time').value);
             const end = parseFloat(document.getElementById('end-time').value);
             const ratio = document.getElementById('aspect-ratio').value;
+            const resSetting = parseInt(document.getElementById('resolution').value); // e.g., 1080 for 1080p
 
             if (end <= start) return alert("End time must be greater than start time.");
             if (end > videoDuration) return alert("End time exceeds video duration.");
 
-            const btn = document.querySelector('.btn-blue');
+            const btn = document.getElementById('generate-btn');
             const loading = document.getElementById('loading');
             btn.disabled = true;
             loading.style.display = 'block';
@@ -230,37 +235,47 @@
             const canvas = document.getElementById('clip-canvas');
             const ctx = canvas.getContext('2d');
 
-            // Determine Canvas Dimensions based on Ratio
+            // Calculate Dimensions based on Ratio AND Resolution
             let canvasWidth, canvasHeight;
-            if (ratio === '9/16') { canvasWidth = 1080; canvasHeight = 1920; }
-            else if (ratio === '1/1') { canvasWidth = 1080; canvasHeight = 1080; }
-            else { canvasWidth = 1920; canvasHeight = 1080; }
             
-            canvas.width = canvasWidth;
-            canvas.height = canvasHeight;
+            // Standard convention: 'p' denotes the smaller dimension (usually height, but width for vertical)
+            if (ratio === '9/16') {
+                canvasWidth = resSetting; 
+                canvasHeight = resSetting * (16/9);
+            } else if (ratio === '1/1') {
+                canvasWidth = resSetting;
+                canvasHeight = resSetting;
+            } else { // 16/9
+                canvasWidth = resSetting * (16/9);
+                canvasHeight = resSetting;
+            }
+            
+            // Round to nearest even number (required for video encoding)
+            canvas.width = Math.round(canvasWidth / 2) * 2;
+            canvas.height = Math.round(canvasHeight / 2) * 2;
 
             // Create a temporary video element for rendering
             const renderVideo = document.createElement('video');
             renderVideo.src = uploadedVideoURL;
-            renderVideo.muted = false; // We want audio in the clip!
+            renderVideo.muted = false; 
             
             await new Promise(resolve => renderVideo.onloadedmetadata = resolve);
             
-            // Setup Audio Context for recording audio
+            // Setup Audio Context
             const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
             const source = audioCtx.createMediaElementSource(renderVideo);
             const dest = audioCtx.createMediaStreamDestination();
             source.connect(dest);
-            source.connect(audioCtx.destination); // Play out loud too
+            source.connect(audioCtx.destination); 
 
-            // Combine Canvas Video and Audio
+            // Combine Streams
             const videoStream = canvas.captureStream(30);
             const combinedStream = new MediaStream([
                 ...videoStream.getVideoTracks(),
                 ...dest.stream.getAudioTracks()
             ]);
 
-            // Use MP4 for best social media compatibility, fallback to WebM
+            // Select Format
             let options = { mimeType: 'video/mp4' };
             if (!MediaRecorder.isTypeSupported('video/mp4')) {
                 options = { mimeType: 'video/webm;codecs=vp9' };
@@ -296,28 +311,26 @@
                     return;
                 }
 
-                // Calculate crop math to fill the canvas while maintaining aspect ratio
+                // Center Crop Math
                 const videoRatio = renderVideo.videoWidth / renderVideo.videoHeight;
-                const canvasRatio = canvasWidth / canvasHeight;
+                const canvasRatio = canvas.width / canvas.height;
                 
                 let drawWidth, drawHeight, offsetX, offsetY;
 
                 if (videoRatio > canvasRatio) {
-                    // Video is wider than canvas (crop sides)
-                    drawHeight = canvasHeight;
-                    drawWidth = renderVideo.videoWidth * (canvasHeight / renderVideo.videoHeight);
-                    offsetX = (canvasWidth - drawWidth) / 2;
+                    drawHeight = canvas.height;
+                    drawWidth = renderVideo.videoWidth * (canvas.height / renderVideo.videoHeight);
+                    offsetX = (canvas.width - drawWidth) / 2;
                     offsetY = 0;
                 } else {
-                    // Video is taller than canvas (crop top/bottom)
-                    drawWidth = canvasWidth;
-                    drawHeight = renderVideo.videoHeight * (canvasWidth / renderVideo.videoWidth);
+                    drawWidth = canvas.width;
+                    drawHeight = renderVideo.videoHeight * (canvas.width / renderVideo.videoWidth);
                     offsetX = 0;
-                    offsetY = (canvasHeight - drawHeight) / 2;
+                    offsetY = (canvas.height - drawHeight) / 2;
                 }
 
                 ctx.fillStyle = "#000";
-                ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
                 ctx.drawImage(renderVideo, offsetX, offsetY, drawWidth, drawHeight);
 
                 requestAnimationFrame(drawFrame);

@@ -35,13 +35,10 @@
 
         .btn { padding: 1rem; border-radius: 0.5rem; font-weight: 700; font-size: 1rem; border: none; cursor: pointer; width: 100%; transition: all 0.2s; display: flex; justify-content: center; align-items: center; gap: 0.5rem; color: white; position: relative; overflow: hidden; }
         .btn:active { transform: scale(0.95); }
-        
         .btn-primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4); }
         .btn-primary:hover { background: linear-gradient(135deg, #4f46e5, #7c3aed); }
-        
         .btn-accent { background: linear-gradient(135deg, #f59e0b, #f97316); box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4); }
         .btn-accent:hover { background: linear-gradient(135deg, #d97706, #ea580c); }
-        
         .btn-secondary { background: #333; border: 1px solid #444; }
         .btn-secondary:hover { background: #444; }
 
@@ -57,16 +54,16 @@
         video { width: 100%; max-width: 300px; border-radius: 1rem; box-shadow: 0 10px 25px rgba(0,0,0,0.5); margin-bottom: 1rem; border: 2px solid #333; }
         canvas { display: none; }
 
+        .notice { background: rgba(245, 158, 11, 0.1); border: 1px solid #f59e0b; color: #fcd34d; padding: 10px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 1rem; display: none; }
+
         /* Animations */
         @keyframes slideDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes popIn { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
-        @keyframes shake { 0% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-5px); } 100% { transform: translateX(0); } }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-5px); } }
         
-        .animate-shake { animation: shake 0.4s ease-in-out; }
         .animate-spin { animation: spin 1s linear infinite; }
-        .animate-bounce { animation: bounce 0.5s ease-in-out infinite; }
+        .animate-shake { animation: shake 0.4s ease-in-out; }
     </style>
 </head>
 <body>
@@ -78,8 +75,8 @@
 
     <div class="card">
         <div class="flex-btns">
-            <button onclick="getTrending()" id="trend-btn" class="btn btn-secondary" style="width: 50%;">🔥 Trending Topics</button>
-            <button onclick="generateVideo()" id="gen-btn" class="btn btn-primary" style="width: 50%;">🚀 Generate Video</button>
+            <button onclick="getTrending()" id="trend-btn" class="btn btn-secondary" style="width: 50%;">🔥 Trending</button>
+            <button onclick="generateVideo()" id="gen-btn" class="btn btn-primary" style="width: 50%;">🚀 Generate</button>
         </div>
 
         <div class="input-group">
@@ -88,22 +85,27 @@
         </div>
 
         <div class="input-group">
-            <label>Video Length (Seconds)</label>
+            <label>Video Length</label>
             <select id="duration">
-                <option value="15">15 Seconds (TikTok/Shorts)</option>
-                <option value="30" selected>30 Seconds (Standard)</option>
-                <option value="60">60 Seconds (YouTube)</option>
+                <option value="15">15 Seconds</option>
+                <option value="30" selected>30 Seconds</option>
             </select>
         </div>
 
         <div class="input-group">
             <label>Visual Art Style</label>
             <select id="style">
-                <option value="anime style, studio ghibli, vibrant">Anime</option>
-                <option value="3d cartoon, pixar style, highly detailed">3D Cartoon</option>
-                <option value="comic book, pop art, thick lines">Comic Book</option>
-                <option value="cyberpunk, neon, futuristic, 4k">Cyberpunk</option>
-                <option value="watercolor painting, soft, artistic">Watercolor</option>
+                <option value="anime style, vibrant">Anime</option>
+                <option value="3d cartoon, pixar style">3D Cartoon</option>
+                <option value="comic book, pop art">Comic Book</option>
+                <option value="cyberpunk, neon, futuristic">Cyberpunk</option>
+            </select>
+        </div>
+
+        <div class="input-group">
+            <label>AI Voiceover (Interactive)</label>
+            <select id="voice-select">
+                <option value="">Loading voices...</option>
             </select>
         </div>
 
@@ -113,6 +115,10 @@
             <div class="progress-bar" id="progress-bar"></div>
         </div>
         <p class="status-text" id="status-text">Starting engine...</p>
+        
+        <div class="notice" id="audio-notice">
+            ⚠️ <strong>Note:</strong> For 100% mobile compatibility, the downloaded video will be silent. Use the preview to hear the AI voice, or add the voiceover in CapCut/TikTok!
+        </div>
 
         <div id="video-output">
             <video id="final-video" controls loop></video>
@@ -126,52 +132,73 @@
     <script>
         const WORKER_URL = "https://video-backend.taimoor-28092001.workers.dev"; 
         
-        let currentTopic = "";
+        let currentScript = "";
         let generatedScenes = [];
         let isRendering = false;
+        let availableVoices = [];
 
-        // --- FUN ANIMATIONS ---
-        function triggerAnimation(elementId, animationClass) {
-            const el = document.getElementById(elementId);
-            el.classList.add(animationClass);
-            setTimeout(() => el.classList.remove(animationClass), 1000);
+        // --- 1. VOICE SETUP ---
+        function populateVoices() {
+            availableVoices = window.speechSynthesis.getVoices();
+            const select = document.getElementById('voice-select');
+            select.innerHTML = '';
+            
+            // Filter for English voices and add them
+            const englishVoices = availableVoices.filter(v => v.lang.includes('en'));
+            
+            if (englishVoices.length === 0) {
+                select.innerHTML = '<option value="">Default System Voice</option>';
+                return;
+            }
+
+            englishVoices.forEach((voice, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = `${voice.name} (${voice.lang})`;
+                select.appendChild(option);
+            });
         }
 
-        // --- TRENDING TOPICS ---
+        // Load voices when they are ready
+        window.speechSynthesis.onvoiceschanged = populateVoices;
+        setTimeout(populateVoices, 1000); // Fallback
+
+        // --- 2. TRENDING TOPICS ---
         async function getTrending() {
-            triggerAnimation('trend-btn', 'animate-spin');
+            const btn = document.getElementById('trend-btn');
+            btn.classList.add('animate-spin');
             try {
                 const res = await fetch(`${WORKER_URL}/api/trending`, { method: 'POST' });
                 const topics = await res.json();
-                
-                // Pick a random one from the 3 returned
                 const randomTopic = topics[Math.floor(Math.random() * topics.length)];
                 document.getElementById('topic').value = randomTopic;
-                
-                triggerAnimation('trend-btn', 'animate-shake');
+                btn.classList.remove('animate-spin');
+                btn.classList.add('animate-shake');
+                setTimeout(() => btn.classList.remove('animate-shake'), 500);
             } catch (e) {
+                btn.classList.remove('animate-spin');
                 alert("Failed to get trends: " + e.message);
             }
         }
 
-        // --- MAIN VIDEO GENERATION ---
+        // --- 3. MAIN VIDEO GENERATION ---
         async function generateVideo() {
             if (isRendering) return;
             
             const topic = document.getElementById('topic').value.trim();
             if (!topic) {
-                triggerAnimation('gen-btn', 'animate-shake');
+                const btn = document.getElementById('gen-btn');
+                btn.classList.add('animate-shake');
+                setTimeout(() => btn.classList.remove('animate-shake'), 500);
                 return alert("Please enter a topic first!");
             }
 
-            currentTopic = topic;
             const duration = document.getElementById('duration').value;
             const style = document.getElementById('style').value;
 
             toggleUI(true, "Writing script with AI...");
 
             try {
-                // 1. Get Script and Scenes
                 const res = await fetch(`${WORKER_URL}/api/script`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -181,12 +208,11 @@
                 if (!res.ok) throw new Error("AI Script generation failed.");
                 const data = await res.json();
                 
+                currentScript = data.script;
                 generatedScenes = data.scenes;
                 document.getElementById('regen-btn').style.display = 'flex';
                 
-                // 2. Render the Video
-                await renderVideo(data.script, generatedScenes);
-
+                await renderVideo();
             } catch (error) {
                 console.error(error);
                 alert("Error: " + error.message);
@@ -195,8 +221,12 @@
         }
 
         function regenerateScript() {
-            triggerAnimation('regen-btn', 'animate-spin');
-            generateVideo();
+            const btn = document.getElementById('regen-btn');
+            btn.classList.add('animate-spin');
+            setTimeout(() => {
+                btn.classList.remove('animate-spin');
+                generateVideo();
+            }, 500);
         }
 
         function toggleUI(loading, text = "") {
@@ -205,6 +235,7 @@
             document.getElementById('progress-container').style.display = loading ? 'block' : 'none';
             document.getElementById('status-text').style.display = loading ? 'block' : 'none';
             document.getElementById('video-output').style.display = 'none';
+            document.getElementById('audio-notice').style.display = 'none';
             if (text) document.getElementById('status-text').innerText = text;
         }
 
@@ -213,21 +244,20 @@
             if (text) document.getElementById('status-text').innerText = text;
         }
 
-        // --- 2.5D CANVAS RENDERER ---
-        async function renderVideo(fullScript, scenes) {
+        // --- 4. THE 2.5D CANVAS RENDERER ---
+        async function renderVideo() {
             const canvas = document.getElementById('render-canvas');
             const ctx = canvas.getContext('2d');
             const width = canvas.width;
             const height = canvas.height;
             
-            // 1. Preload Images
+            // Preload Images
             updateProgress(20, "Generating AI Images...");
             const loadedImages = [];
             
-            for (let i = 0; i < scenes.length; i++) {
-                const scene = scenes[i];
+            for (let i = 0; i < generatedScenes.length; i++) {
+                const scene = generatedScenes[i];
                 const seed = Math.floor(Math.random() * 100000);
-                // Pollinations AI - Free, no API key needed. 
                 const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(scene.visual_prompt)}?width=1080&height=1920&nologo=true&seed=${seed}`;
                 
                 const img = new Image();
@@ -235,122 +265,103 @@
                 img.src = imageUrl;
                 await new Promise((resolve) => {
                     img.onload = resolve;
-                    img.onerror = resolve; // Continue even if one fails
+                    img.onerror = resolve; 
                 });
                 loadedImages.push(img);
-                updateProgress(20 + ((i / scenes.length) * 30), `Generating Image ${i+1}/${scenes.length}...`);
+                updateProgress(20 + ((i / generatedScenes.length) * 30), `Generating Image ${i+1}/${generatedScenes.length}...`);
             }
 
-            // 2. Setup Audio (Web Speech API)
-            updateProgress(50, "Generating Voiceover...");
-            const utterance = new SpeechSynthesisUtterance(fullScript);
-            utterance.rate = 1.0;
+            // Setup Voice
+            const voiceSelect = document.getElementById('voice-select');
+            const selectedVoiceIndex = voiceSelect.value;
+            const utterance = new SpeechSynthesisUtterance(currentScript);
+            utterance.rate = 1.1; // Slightly faster for engagement
+            utterance.pitch = 1.0;
             
-            // We use a trick to record the canvas and audio together using MediaRecorder
-            const stream = canvas.captureStream(30); // 30 FPS
-            
-            // Mix in audio (requires AudioContext for recording)
-            const audioCtx = new AudioContext();
-            const dest = audioCtx.createMediaStreamDestination();
-            const audioStream = dest.stream;
-            
-            const combinedStream = new MediaStream([
-                ...stream.getVideoTracks(),
-                ...audioStream.getAudioTracks()
-            ]);
+            if (selectedVoiceIndex !== "" && availableVoices[selectedVoiceIndex]) {
+                utterance.voice = availableVoices[selectedVoiceIndex];
+            }
 
-            const mediaRecorder = new MediaRecorder(combinedStream, { mimeType: 'video/webm; codecs=vp9' });
+            // Speak text (Preview)
+            window.speechSynthesis.speak(utterance);
+
+            // Setup Video Recording
+            updateProgress(60, "Rendering Video...");
+            const stream = canvas.captureStream(30);
+            const mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
             const chunks = [];
-            mediaRecorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
             
+            mediaRecorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
             mediaRecorder.onstop = () => {
                 const blob = new Blob(chunks, { type: 'video/webm' });
                 const url = URL.createObjectURL(blob);
                 document.getElementById('final-video').src = url;
                 document.getElementById('download-link').href = url;
                 document.getElementById('video-output').style.display = 'flex';
+                document.getElementById('audio-notice').style.display = 'block';
                 toggleUI(false);
             };
 
             mediaRecorder.start();
-            updateProgress(60, "Rendering 2.5D Motion Effects...");
 
-            // 3. Animation Loop (Ken Burns Effect)
+            // Animation Loop
             let currentScene = 0;
-            let timeElapsed = 0;
-            const fps = 30;
-            const msPerFrame = 1000 / fps;
-            // Estimate time per scene based on total duration / scenes
             const totalDurationMs = parseInt(document.getElementById('duration').value) * 1000;
-            const msPerScene = totalDurationMs / scenes.length;
-
-            // Speak the text
-            window.speechSynthesis.speak(utterance);
-
+            const msPerScene = totalDurationMs / generatedScenes.length;
             const startTime = Date.now();
-            
-            // Draw Frame Loop
-            const drawFrame = () => {
-                const now = Date.now();
-                const elapsed = now - startTime;
-                
-                // Calculate which scene we are on
-                const sceneIndex = Math.min(Math.floor(elapsed / msPerScene), scenes.length - 1);
-                const sceneProgress = (elapsed % msPerScene) / msPerScene; // 0.0 to 1.0
 
-                // Draw current scene with zoom/pan effect
+            const drawFrame = () => {
+                const elapsed = Date.now() - startTime;
+                
+                // If we exceed the duration, stop rendering
+                if (elapsed >= totalDurationMs) {
+                    mediaRecorder.stop();
+                    return;
+                }
+
+                const sceneIndex = Math.min(Math.floor(elapsed / msPerScene), generatedScenes.length - 1);
+                const sceneProgress = (elapsed % msPerScene) / msPerScene;
+
+                // Draw Image with Ken Burns Effect
                 const img = loadedImages[sceneIndex];
+                ctx.fillStyle = "#000";
+                ctx.fillRect(0, 0, width, height);
+                
                 if (img && img.complete) {
-                    // Ken Burns math (slow zoom in)
-                    const scale = 1 + (sceneProgress * 0.15); 
-                    
-                    ctx.fillStyle = "#000";
-                    ctx.fillRect(0, 0, width, height);
-                    
-                    // Center the image and scale it
+                    const scale = 1 + (sceneProgress * 0.15); // Zoom in
                     const drawWidth = width * scale;
                     const drawHeight = height * scale;
                     const offsetX = (width - drawWidth) / 2;
                     const offsetY = (height - drawHeight) / 2;
-                    
                     ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
                 }
 
-                // Draw Text Overlay (Optional, but makes it look pro)
-                ctx.fillStyle = "rgba(0,0,0,0.5)";
-                ctx.fillRect(0, height - 400, width, 400);
+                // Draw Text Overlay
+                ctx.fillStyle = "rgba(0,0,0,0.6)";
+                ctx.fillRect(0, height - 450, width, 450);
                 
                 ctx.fillStyle = "#ffffff";
-                ctx.font = "bold 60px 'Outfit', sans-serif";
+                ctx.font = "bold 65px 'Outfit', sans-serif";
                 ctx.textAlign = "center";
                 
-                // Word wrap function
-                const words = scenes[sceneIndex].text.split(' ');
+                const words = generatedScenes[sceneIndex].text.split(' ');
                 let line = '';
-                let y = height - 250;
+                let y = height - 300;
                 
                 for(let n = 0; n < words.length; n++) {
                     let testLine = line + words[n] + ' ';
-                    let metrics = ctx.measureText(testLine);
-                    if (metrics.width > width - 100 && n > 0) {
+                    if (ctx.measureText(testLine).width > width - 120 && n > 0) {
                         ctx.fillText(line, width / 2, y);
                         line = words[n] + ' ';
-                        y += 80;
+                        y += 85;
                     } else {
                         line = testLine;
                     }
                 }
                 ctx.fillText(line, width / 2, y);
 
-                // Update progress
-                if (elapsed < totalDurationMs) {
-                    updateProgress(60 + ((elapsed / totalDurationMs) * 40), "Rendering Video...");
-                    requestAnimationFrame(drawFrame);
-                } else {
-                    // Done rendering
-                    mediaRecorder.stop();
-                    audioCtx.close();
-                }
+                updateProgress(60 + ((elapsed / totalDurationMs) * 40), "Rendering Video...");
+                requestAnimationFrame(drawFrame);
             };
 
             drawFrame();

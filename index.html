@@ -43,7 +43,6 @@
             <button onclick="generateVideo()" id="gen-btn" class="btn btn-primary" style="width: 50%;">🚀 Generate</button>
         </div>
 
-        <!-- THIS ERROR BOX NOW STAYS VISIBLE -->
         <div class="error-box" id="error-box"></div>
 
         <div class="input-group">
@@ -99,6 +98,9 @@
     <canvas id="render-canvas" width="1080" height="1920"></canvas>
 
     <script>
+        // =========================================================
+        // ⚠️ YOUR CLOUDFLARE WORKER URL HERE
+        // =========================================================
         const WORKER_URL = "https://video-backend.taimoor-28092001.workers.dev"; 
         
         let currentScript = "";
@@ -124,8 +126,6 @@
             const box = document.getElementById('error-box');
             box.innerText = "❌ " + msg;
             box.style.display = 'block';
-            
-            // Reset UI states without hiding the error
             isRendering = false;
             document.getElementById('gen-btn').disabled = false;
             document.getElementById('progress-container').style.display = 'none';
@@ -139,7 +139,7 @@
             document.getElementById('status-text').style.display = loading ? 'block' : 'none';
             document.getElementById('video-output').style.display = 'none';
             document.getElementById('audio-notice').style.display = 'none';
-            document.getElementById('error-box').style.display = 'none'; // Hides old errors on new attempt
+            document.getElementById('error-box').style.display = 'none';
             if (text) document.getElementById('status-text').innerText = text;
         }
 
@@ -155,12 +155,12 @@
             
             try {
                 const res = await fetch(`${WORKER_URL}/api/trending`, { method: 'POST' });
-                const topics = await res.json();
-                if (topics.error) throw new Error(topics.error);
+                const data = await res.json();
+                if (data.error) throw new Error(data.error);
                 
-                // If the AI returns an array, pick a random one
-                const topicArray = Array.isArray(topics) ? topics : ["AI Cooking Hacks", "Space Secrets", "Funny Cat Facts"];
+                const topicArray = data.topics || ["AI Cooking Hacks", "Space Secrets", "Funny Cat Facts"];
                 const randomTopic = topicArray[Math.floor(Math.random() * topicArray.length)];
+                
                 document.getElementById('topic').value = randomTopic;
                 btn.innerText = "🔥 Trending";
             } catch (e) {
@@ -220,7 +220,7 @@
                 const imgPromise = new Promise((resolve) => {
                     img.onload = () => resolve(true);
                     img.onerror = () => resolve(false);
-                    setTimeout(() => resolve(false), 12000); // 12s timeout
+                    setTimeout(() => resolve(false), 12000);
                 });
                 
                 img.src = imageUrl;
@@ -229,7 +229,6 @@
                 if (success) {
                     loadedImages.push(img);
                 } else {
-                    // Fallback image if AI fails
                     const fallbackCanvas = document.createElement('canvas');
                     fallbackCanvas.width = 1080; fallbackCanvas.height = 1920;
                     const fCtx = fallbackCanvas.getContext('2d');

@@ -2,253 +2,358 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Video & Game Studio</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI Animated Video Studio</title>
     <style>
-        :root { --bg-dark: #0f172a; --bg-card: #1e293b; --bg-input: #0f172a; --border-color: #334155; --text-main: #f8fafc; --text-muted: #94a3b8; --blue: #3b82f6; --blue-hover: #2563eb; --red: #ef4444; --red-hover: #dc2626; --green: #22c55e; --green-hover: #16a34a; --slate: #475569; --slate-hover: #334155; }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-        body { background-color: var(--bg-dark); color: var(--text-main); min-height: 100vh; padding: 1rem; display: flex; flex-direction: column; align-items: center; }
-        .header { text-align: center; margin-bottom: 2rem; margin-top: 2rem; }
-        .header h1 { font-size: 2rem; font-weight: bold; margin-bottom: 0.5rem; }
-        .header p { color: var(--text-muted); }
-        .tabs { display: flex; gap: 1rem; margin-bottom: 2rem; }
-        .tab-btn { padding: 0.5rem 1.5rem; border-radius: 999px; font-weight: bold; border: none; cursor: pointer; transition: 0.2s; font-size: 1rem; }
-        .tab-active { background-color: var(--blue); color: white; }
-        .tab-inactive { background-color: var(--bg-card); color: var(--text-muted); }
-        .tab-inactive:hover { background-color: #334155; }
-        .card { background-color: var(--bg-card); padding: 1.5rem; border-radius: 0.75rem; border: 1px solid var(--border-color); width: 100%; max-width: 48rem; margin-bottom: 2rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
-        .card h2 { font-size: 1.25rem; font-weight: bold; margin-bottom: 1rem; }
-        textarea, input { width: 100%; background-color: var(--bg-input); border: 1px solid var(--border-color); border-radius: 0.375rem; padding: 0.75rem; color: white; margin-bottom: 1rem; resize: vertical; font-size: 1rem; }
-        textarea:focus, input:focus { outline: none; border-color: var(--blue); }
-        .btn { padding: 0.75rem; border-radius: 0.375rem; font-weight: bold; border: none; cursor: pointer; width: 100%; transition: 0.2s; font-size: 1rem; display: flex; justify-content: center; align-items: center; gap: 0.5rem; color: white; }
-        .btn-blue { background-color: var(--blue); }
-        .btn-blue:hover { background-color: var(--blue-hover); }
-        .btn-red { background-color: var(--red); font-size: 1.125rem; }
-        .btn-red:hover { background-color: var(--red-hover); }
-        .btn-slate { background-color: var(--slate); font-size: 1.125rem; }
-        .btn-slate:hover { background-color: var(--slate-hover); }
-        .btn-green { background-color: var(--green); text-decoration: none; display: inline-block; width: auto; padding: 0.75rem 2rem; margin-top: 1rem; }
-        .btn-green:hover { background-color: var(--green-hover); }
-        .progress-container { background-color: var(--bg-input); border-radius: 999px; height: 1rem; width: 100%; overflow: hidden; margin-bottom: 0.5rem; }
-        .progress-bar { background-color: var(--green); height: 100%; width: 0%; transition: width 0.3s ease; }
-        .status-text { font-size: 0.875rem; color: var(--text-muted); text-align: center; margin-bottom: 1.5rem; }
-        .preview-container { background-color: black; border-radius: 0.5rem; overflow: hidden; width: 100%; aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border-color); }
-        video { width: 100%; height: 100%; object-fit: contain; }
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap');
+
+        :root {
+            --bg-dark: #0a0a0a;
+            --bg-card: #1a1a1a;
+            --bg-input: #2a2a2a;
+            --text-main: #ffffff;
+            --text-muted: #888888;
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --accent: #f59e0b;
+            --success: #10b981;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg-dark); color: var(--text-main); min-height: 100vh; padding: 1rem; overflow-x: hidden; }
+        
+        .header { text-align: center; margin: 2rem 0; animation: slideDown 0.5s ease-out; }
+        .header h1 { font-size: 2.5rem; font-weight: 900; background: linear-gradient(to right, #6366f1, #ec4899); -webkit-background-clip: text; color: transparent; margin-bottom: 0.5rem; }
+        .header p { color: var(--text-muted); font-size: 1.1rem; }
+
+        .card { background-color: var(--bg-card); padding: 1.5rem; border-radius: 1rem; width: 100%; max-width: 42rem; margin: 0 auto 2rem; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid #333; }
+        
+        .input-group { margin-bottom: 1.5rem; }
+        .input-group label { display: block; margin-bottom: 0.5rem; font-weight: 700; font-size: 0.9rem; color: #ccc; }
+        textarea, select { width: 100%; background-color: var(--bg-input); border: 2px solid #333; border-radius: 0.5rem; padding: 1rem; color: white; font-size: 1rem; transition: all 0.3s; }
+        textarea:focus, select:focus { outline: none; border-color: var(--primary); }
+
+        .btn { padding: 1rem; border-radius: 0.5rem; font-weight: 700; font-size: 1rem; border: none; cursor: pointer; width: 100%; transition: all 0.2s; display: flex; justify-content: center; align-items: center; gap: 0.5rem; color: white; position: relative; overflow: hidden; }
+        .btn:active { transform: scale(0.95); }
+        
+        .btn-primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4); }
+        .btn-primary:hover { background: linear-gradient(135deg, #4f46e5, #7c3aed); }
+        
+        .btn-accent { background: linear-gradient(135deg, #f59e0b, #f97316); box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4); }
+        .btn-accent:hover { background: linear-gradient(135deg, #d97706, #ea580c); }
+        
+        .btn-secondary { background: #333; border: 1px solid #444; }
+        .btn-secondary:hover { background: #444; }
+
+        .flex-btns { display: flex; gap: 1rem; margin-bottom: 1rem; }
+
+        /* Progress Bar */
+        .progress-container { background-color: var(--bg-input); border-radius: 999px; height: 0.75rem; width: 100%; overflow: hidden; margin-bottom: 1rem; display: none; }
+        .progress-bar { background: linear-gradient(to right, #6366f1, #ec4899); height: 100%; width: 0%; transition: width 0.3s ease; }
+        .status-text { text-align: center; color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem; display: none; }
+
+        /* Video Output */
+        #video-output { display: none; flex-direction: column; align-items: center; margin-top: 2rem; animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        video { width: 100%; max-width: 300px; border-radius: 1rem; box-shadow: 0 10px 25px rgba(0,0,0,0.5); margin-bottom: 1rem; border: 2px solid #333; }
         canvas { display: none; }
-        .hidden { display: none !important; }
-        .flex-col { display: flex; flex-direction: column; align-items: center; }
-        .mt-4 { margin-top: 1rem; }
-        .debug-box { background: #0b1120; padding: 1rem; border-radius: 0.5rem; border: 1px solid #1e293b; margin-bottom: 1rem; font-size: 0.875rem; width: 100%; }
-        .debug-box span { color: #38bdf8; font-weight: bold; }
+
+        /* Animations */
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes popIn { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
+        @keyframes shake { 0% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-5px); } 100% { transform: translateX(0); } }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        
+        .animate-shake { animation: shake 0.4s ease-in-out; }
+        .animate-spin { animation: spin 1s linear infinite; }
+        .animate-bounce { animation: bounce 0.5s ease-in-out infinite; }
     </style>
 </head>
 <body>
 
     <div class="header">
-        <h1>🚀 Creator Studio</h1>
-        <p>100% Free • Runs in your browser</p>
+        <h1>AI Animated Studio</h1>
+        <p>Generate viral animated videos in seconds</p>
     </div>
 
-    <div class="tabs">
-        <button onclick="switchTab('generator')" id="btn-generator" class="tab-btn tab-active">AI Faceless Video</button>
-        <button onclick="switchTab('recorder')" id="btn-recorder" class="tab-btn tab-inactive">Gamer Screen Recorder</button>
+    <div class="card">
+        <div class="flex-btns">
+            <button onclick="getTrending()" id="trend-btn" class="btn btn-secondary" style="width: 50%;">🔥 Trending Topics</button>
+            <button onclick="generateVideo()" id="gen-btn" class="btn btn-primary" style="width: 50%;">🚀 Generate Video</button>
+        </div>
+
+        <div class="input-group">
+            <label>What is your video about?</label>
+            <textarea id="topic" rows="2" placeholder="e.g., 3 scary facts about the deep ocean..."></textarea>
+        </div>
+
+        <div class="input-group">
+            <label>Video Length (Seconds)</label>
+            <select id="duration">
+                <option value="15">15 Seconds (TikTok/Shorts)</option>
+                <option value="30" selected>30 Seconds (Standard)</option>
+                <option value="60">60 Seconds (YouTube)</option>
+            </select>
+        </div>
+
+        <div class="input-group">
+            <label>Visual Art Style</label>
+            <select id="style">
+                <option value="anime style, studio ghibli, vibrant">Anime</option>
+                <option value="3d cartoon, pixar style, highly detailed">3D Cartoon</option>
+                <option value="comic book, pop art, thick lines">Comic Book</option>
+                <option value="cyberpunk, neon, futuristic, 4k">Cyberpunk</option>
+                <option value="watercolor painting, soft, artistic">Watercolor</option>
+            </select>
+        </div>
+
+        <button onclick="regenerateScript()" id="regen-btn" class="btn btn-accent" style="margin-bottom: 1rem; display: none;">🔄 Regenerate Script</button>
+
+        <div class="progress-container" id="progress-container">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+        <p class="status-text" id="status-text">Starting engine...</p>
+
+        <div id="video-output">
+            <video id="final-video" controls loop></video>
+            <a id="download-link" download="animated-video.webm" class="btn btn-primary">⬇️ Download Video</a>
+        </div>
     </div>
 
-    <div id="tab-generator" class="card">
-        <h2>Generate Video from Script</h2>
-        <textarea id="ai-topic" rows="3" placeholder="Enter a topic..."></textarea>
-        
-        <button onclick="generateAIVideo()" id="gen-btn" class="btn btn-blue">✨ Generate Video</button>
-
-        <div id="ai-progress-container" class="hidden mt-4">
-            <div class="progress-container">
-                <div id="ai-progress-bar" class="progress-bar"></div>
-            </div>
-            <p id="ai-status" class="status-text">Starting AI...</p>
-        </div>
-
-        <div id="ai-output" class="hidden flex-col mt-4">
-            <div class="debug-box">
-                <strong>🎬 AI Script:</strong> <br><span id="debug-script" style="color:#fff; font-weight:normal;"></span><br><br>
-                <strong>🔍 Stock Footage:</strong> <br><span id="debug-keyword"></span>
-            </div>
-            
-            <video id="final-video" loop muted autoplay></video>
-            
-            <div style="display: flex; gap: 1rem; margin-top: 1rem; width: 100%;">
-                <button onclick="playVoiceover()" class="btn btn-blue" style="width: 50%;">🔊 Play Voiceover</button>
-                <a id="download-link" download="ai-video.mp4" class="btn btn-green" style="width: 50%; margin-top: 0;">⬇️ Download Video</a>
-            </div>
-        </div>
-    </div>
-
-    <div id="tab-recorder" class="card hidden">
-        <h2>Record Gameplay + Facecam</h2>
-        <p class="status-text" style="text-align: left; margin-bottom: 1rem;">This runs entirely in your browser. No servers. Zero lag.</p>
-        <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem;">
-            <button onclick="startRecording()" id="rec-start" class="btn btn-red">🔴 Start Recording</button>
-            <button onclick="stopRecording()" id="rec-stop" class="btn btn-slate hidden">⏹️ Stop & Save</button>
-        </div>
-        <div class="preview-container">
-            <video id="rec-preview" autoplay muted></video>
-        </div>
-        <canvas id="rec-canvas"></canvas>
-    </div>
-
-    <script src="https://unpkg.com/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js"></script>
+    <!-- Hidden Canvas for Rendering -->
+    <canvas id="render-canvas" width="1080" height="1920"></canvas>
 
     <script>
         const WORKER_URL = "https://video-backend.taimoor-28092001.workers.dev"; 
-        let currentScript = ""; // Store script for TTS
+        
+        let currentTopic = "";
+        let generatedScenes = [];
+        let isRendering = false;
 
-        function switchTab(tab) {
-            document.getElementById('tab-generator').classList.add('hidden');
-            document.getElementById('tab-recorder').classList.add('hidden');
-            document.getElementById('btn-generator').className = 'tab-btn tab-inactive';
-            document.getElementById('btn-recorder').className = 'tab-btn tab-inactive';
-            document.getElementById('tab-' + tab).classList.remove('hidden');
-            document.getElementById('btn-' + tab).className = 'tab-btn tab-active';
+        // --- FUN ANIMATIONS ---
+        function triggerAnimation(elementId, animationClass) {
+            const el = document.getElementById(elementId);
+            el.classList.add(animationClass);
+            setTimeout(() => el.classList.remove(animationClass), 1000);
         }
 
-        async function generateAIVideo() {
-            const topic = document.getElementById('ai-topic').value;
-            if (!topic) return alert("Please enter a topic.");
+        // --- TRENDING TOPICS ---
+        async function getTrending() {
+            triggerAnimation('trend-btn', 'animate-spin');
+            try {
+                const res = await fetch(`${WORKER_URL}/api/trending`, { method: 'POST' });
+                const topics = await res.json();
+                
+                // Pick a random one from the 3 returned
+                const randomTopic = topics[Math.floor(Math.random() * topics.length)];
+                document.getElementById('topic').value = randomTopic;
+                
+                triggerAnimation('trend-btn', 'animate-shake');
+            } catch (e) {
+                alert("Failed to get trends: " + e.message);
+            }
+        }
 
-            const btn = document.getElementById('gen-btn');
-            const progressContainer = document.getElementById('ai-progress-container');
-            const progressBar = document.getElementById('ai-progress-bar');
-            const statusText = document.getElementById('ai-status');
-            const outputDiv = document.getElementById('ai-output');
-
-            btn.disabled = true;
-            btn.innerText = "Working...";
-            progressContainer.classList.remove('hidden');
-            outputDiv.classList.add('hidden');
-            progressBar.style.width = '10%';
-            statusText.innerText = "Generating script with AI...";
+        // --- MAIN VIDEO GENERATION ---
+        async function generateVideo() {
+            if (isRendering) return;
             
-            // Stop any currently playing audio
-            window.speechSynthesis.cancel();
+            const topic = document.getElementById('topic').value.trim();
+            if (!topic) {
+                triggerAnimation('gen-btn', 'animate-shake');
+                return alert("Please enter a topic first!");
+            }
+
+            currentTopic = topic;
+            const duration = document.getElementById('duration').value;
+            const style = document.getElementById('style').value;
+
+            toggleUI(true, "Writing script with AI...");
 
             try {
-                const scriptRes = await fetch(`${WORKER_URL}/api/script`, {
+                // 1. Get Script and Scenes
+                const res = await fetch(`${WORKER_URL}/api/script`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ topic })
+                    body: JSON.stringify({ topic, duration, style })
                 });
                 
-                const scriptData = await scriptRes.json();
-                if (!scriptRes.ok || !scriptData.script) throw new Error(scriptData.error || "Failed to generate script.");
+                if (!res.ok) throw new Error("AI Script generation failed.");
+                const data = await res.json();
                 
-                currentScript = scriptData.script;
-                const keyword = scriptData.visual_keyword || topic;
+                generatedScenes = data.scenes;
+                document.getElementById('regen-btn').style.display = 'flex';
                 
-                progressBar.style.width = '30%';
-                statusText.innerText = `Fetching footage for: "${keyword}"...`;
-
-                const stockRes = await fetch(`${WORKER_URL}/api/stock?q=${encodeURIComponent(keyword)}`);
-                const stockData = await stockRes.json();
-                if (!stockRes.ok || !stockData.videoUrl) throw new Error(stockData.error || "Failed to fetch stock video.");
-                
-                progressBar.style.width = '50%';
-                statusText.innerText = "Loading FFmpeg Engine...";
-
-                const { createFFmpeg, fetchFile } = FFmpeg;
-                const ffmpeg = createFFmpeg({ log: false });
-                await ffmpeg.load();
-
-                progressBar.style.width = '70%';
-                statusText.innerText = "Downloading video & Rendering MP4...";
-
-                ffmpeg.FS('writeFile', 'input.mp4', await fetchFile(stockData.videoUrl));
-                await ffmpeg.run('-i', 'input.mp4', '-t', '15', '-c', 'copy', 'output.mp4');
-                
-                const data = ffmpeg.FS('readFile', 'output.mp4');
-                const videoBlob = new Blob([data.buffer], { type: 'video/mp4' });
-                const videoUrl = URL.createObjectURL(videoBlob);
-
-                progressBar.style.width = '100%';
-                statusText.innerText = "Done!";
-                
-                document.getElementById('final-video').src = videoUrl;
-                document.getElementById('download-link').href = videoUrl;
-                document.getElementById('debug-script').innerText = currentScript;
-                document.getElementById('debug-keyword').innerText = keyword;
-                
-                outputDiv.classList.remove('hidden');
-                
-                // Auto-play voiceover when done
-                playVoiceover();
+                // 2. Render the Video
+                await renderVideo(data.script, generatedScenes);
 
             } catch (error) {
                 console.error(error);
                 alert("Error: " + error.message);
-                progressContainer.classList.add('hidden');
-            } finally {
-                btn.disabled = false;
-                btn.innerText = "✨ Generate Video";
+                toggleUI(false);
             }
         }
 
-        // --- Text-to-Speech Logic ---
-        function playVoiceover() {
-            if (!currentScript) return;
-            window.speechSynthesis.cancel(); // Stop any current speech
+        function regenerateScript() {
+            triggerAnimation('regen-btn', 'animate-spin');
+            generateVideo();
+        }
+
+        function toggleUI(loading, text = "") {
+            isRendering = loading;
+            document.getElementById('gen-btn').disabled = loading;
+            document.getElementById('progress-container').style.display = loading ? 'block' : 'none';
+            document.getElementById('status-text').style.display = loading ? 'block' : 'none';
+            document.getElementById('video-output').style.display = 'none';
+            if (text) document.getElementById('status-text').innerText = text;
+        }
+
+        function updateProgress(percent, text) {
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+            if (text) document.getElementById('status-text').innerText = text;
+        }
+
+        // --- 2.5D CANVAS RENDERER ---
+        async function renderVideo(fullScript, scenes) {
+            const canvas = document.getElementById('render-canvas');
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
             
-            const utterance = new SpeechSynthesisUtterance(currentScript);
-            // You can change the voice here if you want (e.g., UK English, Male, Female)
-            utterance.rate = 1.0; 
-            utterance.pitch = 1.0;
+            // 1. Preload Images
+            updateProgress(20, "Generating AI Images...");
+            const loadedImages = [];
+            
+            for (let i = 0; i < scenes.length; i++) {
+                const scene = scenes[i];
+                const seed = Math.floor(Math.random() * 100000);
+                // Pollinations AI - Free, no API key needed. 
+                const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(scene.visual_prompt)}?width=1080&height=1920&nologo=true&seed=${seed}`;
+                
+                const img = new Image();
+                img.crossOrigin = "anonymous";
+                img.src = imageUrl;
+                await new Promise((resolve) => {
+                    img.onload = resolve;
+                    img.onerror = resolve; // Continue even if one fails
+                });
+                loadedImages.push(img);
+                updateProgress(20 + ((i / scenes.length) * 30), `Generating Image ${i+1}/${scenes.length}...`);
+            }
+
+            // 2. Setup Audio (Web Speech API)
+            updateProgress(50, "Generating Voiceover...");
+            const utterance = new SpeechSynthesisUtterance(fullScript);
+            utterance.rate = 1.0;
+            
+            // We use a trick to record the canvas and audio together using MediaRecorder
+            const stream = canvas.captureStream(30); // 30 FPS
+            
+            // Mix in audio (requires AudioContext for recording)
+            const audioCtx = new AudioContext();
+            const dest = audioCtx.createMediaStreamDestination();
+            const audioStream = dest.stream;
+            
+            const combinedStream = new MediaStream([
+                ...stream.getVideoTracks(),
+                ...audioStream.getAudioTracks()
+            ]);
+
+            const mediaRecorder = new MediaRecorder(combinedStream, { mimeType: 'video/webm; codecs=vp9' });
+            const chunks = [];
+            mediaRecorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+            
+            mediaRecorder.onstop = () => {
+                const blob = new Blob(chunks, { type: 'video/webm' });
+                const url = URL.createObjectURL(blob);
+                document.getElementById('final-video').src = url;
+                document.getElementById('download-link').href = url;
+                document.getElementById('video-output').style.display = 'flex';
+                toggleUI(false);
+            };
+
+            mediaRecorder.start();
+            updateProgress(60, "Rendering 2.5D Motion Effects...");
+
+            // 3. Animation Loop (Ken Burns Effect)
+            let currentScene = 0;
+            let timeElapsed = 0;
+            const fps = 30;
+            const msPerFrame = 1000 / fps;
+            // Estimate time per scene based on total duration / scenes
+            const totalDurationMs = parseInt(document.getElementById('duration').value) * 1000;
+            const msPerScene = totalDurationMs / scenes.length;
+
+            // Speak the text
             window.speechSynthesis.speak(utterance);
-        }
 
-        // ==========================================
-        // MODULE 2: SCREEN RECORDER
-        // ==========================================
-        let mediaRecorder; let recordedChunks = []; let screenStream, camStream, micStream; let animationFrameId;
-        const canvas = document.getElementById('rec-canvas'); const ctx = canvas.getContext('2d'); const preview = document.getElementById('rec-preview');
+            const startTime = Date.now();
+            
+            // Draw Frame Loop
+            const drawFrame = () => {
+                const now = Date.now();
+                const elapsed = now - startTime;
+                
+                // Calculate which scene we are on
+                const sceneIndex = Math.min(Math.floor(elapsed / msPerScene), scenes.length - 1);
+                const sceneProgress = (elapsed % msPerScene) / msPerScene; // 0.0 to 1.0
 
-        async function startRecording() {
-            try {
-                screenStream = await navigator.mediaDevices.getDisplayMedia({ video: { cursor: "always" }, audio: true });
-                camStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-                micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                const screenVideo = document.createElement('video'); screenVideo.srcObject = screenStream; await screenVideo.play();
-                const camVideo = document.createElement('video'); camVideo.srcObject = camStream; await camVideo.play();
-                canvas.width = screenVideo.videoWidth; canvas.height = screenVideo.videoHeight;
-                function drawFrame() {
-                    ctx.drawImage(screenVideo, 0, 0, canvas.width, canvas.height);
-                    const camSize = 250; const padding = 20;
-                    ctx.drawImage(camVideo, canvas.width - camSize - padding, canvas.height - camSize - padding, camSize, camSize);
-                    animationFrameId = requestAnimationFrame(drawFrame);
+                // Draw current scene with zoom/pan effect
+                const img = loadedImages[sceneIndex];
+                if (img && img.complete) {
+                    // Ken Burns math (slow zoom in)
+                    const scale = 1 + (sceneProgress * 0.15); 
+                    
+                    ctx.fillStyle = "#000";
+                    ctx.fillRect(0, 0, width, height);
+                    
+                    // Center the image and scale it
+                    const drawWidth = width * scale;
+                    const drawHeight = height * scale;
+                    const offsetX = (width - drawWidth) / 2;
+                    const offsetY = (height - drawHeight) / 2;
+                    
+                    ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
                 }
-                drawFrame();
-                preview.srcObject = canvas.captureStream(30); preview.play();
-                const audioCtx = new AudioContext(); const dest = audioCtx.createMediaStreamDestination();
-                if (screenStream.getAudioTracks().length > 0) audioCtx.createMediaStreamSource(screenStream).connect(dest);
-                audioCtx.createMediaStreamSource(micStream).connect(dest);
-                const combinedStream = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
-                mediaRecorder = new MediaRecorder(combinedStream, { mimeType: 'video/webm; codecs=vp9' });
-                mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
-                mediaRecorder.onstop = saveRecording;
-                mediaRecorder.start();
-                document.getElementById('rec-start').classList.add('hidden');
-                document.getElementById('rec-stop').classList.remove('hidden');
-            } catch (err) { console.error(err); alert("Permissions denied."); }
-        }
 
-        function stopRecording() {
-            mediaRecorder.stop();
-            screenStream.getTracks().forEach(t => t.stop()); camStream.getTracks().forEach(t => t.stop()); micStream.getTracks().forEach(t => t.stop());
-            cancelAnimationFrame(animationFrameId);
-            document.getElementById('rec-start').classList.remove('hidden');
-            document.getElementById('rec-stop').classList.add('hidden');
-        }
+                // Draw Text Overlay (Optional, but makes it look pro)
+                ctx.fillStyle = "rgba(0,0,0,0.5)";
+                ctx.fillRect(0, height - 400, width, 400);
+                
+                ctx.fillStyle = "#ffffff";
+                ctx.font = "bold 60px 'Outfit', sans-serif";
+                ctx.textAlign = "center";
+                
+                // Word wrap function
+                const words = scenes[sceneIndex].text.split(' ');
+                let line = '';
+                let y = height - 250;
+                
+                for(let n = 0; n < words.length; n++) {
+                    let testLine = line + words[n] + ' ';
+                    let metrics = ctx.measureText(testLine);
+                    if (metrics.width > width - 100 && n > 0) {
+                        ctx.fillText(line, width / 2, y);
+                        line = words[n] + ' ';
+                        y += 80;
+                    } else {
+                        line = testLine;
+                    }
+                }
+                ctx.fillText(line, width / 2, y);
 
-        function saveRecording() {
-            const blob = new Blob(recordedChunks, { type: 'video/webm' });
-            const url = URL.createObjectURL(blob); const a = document.createElement('a');
-            a.href = url; a.download = 'gameplay-clip.webm'; a.click(); recordedChunks = [];
+                // Update progress
+                if (elapsed < totalDurationMs) {
+                    updateProgress(60 + ((elapsed / totalDurationMs) * 40), "Rendering Video...");
+                    requestAnimationFrame(drawFrame);
+                } else {
+                    // Done rendering
+                    mediaRecorder.stop();
+                    audioCtx.close();
+                }
+            };
+
+            drawFrame();
         }
     </script>
 </body>

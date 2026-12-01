@@ -6,64 +6,26 @@
     <title>AI Animated Video Studio</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap');
-
-        :root {
-            --bg-dark: #0a0a0a;
-            --bg-card: #1a1a1a;
-            --bg-input: #2a2a2a;
-            --text-main: #ffffff;
-            --text-muted: #888888;
-            --primary: #6366f1;
-            --primary-hover: #4f46e5;
-            --accent: #f59e0b;
-            --success: #10b981;
-        }
-
+        :root { --bg-dark: #0a0a0a; --bg-card: #1a1a1a; --bg-input: #2a2a2a; --primary: #6366f1; --accent: #f59e0b; }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; -webkit-tap-highlight-color: transparent; }
-        body { background-color: var(--bg-dark); color: var(--text-main); min-height: 100vh; padding: 1rem; overflow-x: hidden; }
-        
-        .header { text-align: center; margin: 2rem 0; animation: slideDown 0.5s ease-out; }
-        .header h1 { font-size: 2.5rem; font-weight: 900; background: linear-gradient(to right, #6366f1, #ec4899); -webkit-background-clip: text; color: transparent; margin-bottom: 0.5rem; }
-        .header p { color: var(--text-muted); font-size: 1.1rem; }
-
-        .card { background-color: var(--bg-card); padding: 1.5rem; border-radius: 1rem; width: 100%; max-width: 42rem; margin: 0 auto 2rem; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid #333; }
-        
+        body { background-color: var(--bg-dark); color: #fff; min-height: 100vh; padding: 1rem; }
+        .header { text-align: center; margin: 2rem 0; }
+        .header h1 { font-size: 2.5rem; font-weight: 900; background: linear-gradient(to right, #6366f1, #ec4899); -webkit-background-clip: text; color: transparent; }
+        .card { background-color: var(--bg-card); padding: 1.5rem; border-radius: 1rem; max-width: 42rem; margin: 0 auto; border: 1px solid #333; }
         .input-group { margin-bottom: 1.5rem; }
         .input-group label { display: block; margin-bottom: 0.5rem; font-weight: 700; font-size: 0.9rem; color: #ccc; }
-        textarea, select { width: 100%; background-color: var(--bg-input); border: 2px solid #333; border-radius: 0.5rem; padding: 1rem; color: white; font-size: 1rem; transition: all 0.3s; }
-        textarea:focus, select:focus { outline: none; border-color: var(--primary); }
-
-        .btn { padding: 1rem; border-radius: 0.5rem; font-weight: 700; font-size: 1rem; border: none; cursor: pointer; width: 100%; transition: all 0.2s; display: flex; justify-content: center; align-items: center; gap: 0.5rem; color: white; position: relative; overflow: hidden; }
-        .btn:active { transform: scale(0.95); }
-        .btn-primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4); }
-        .btn-primary:hover { background: linear-gradient(135deg, #4f46e5, #7c3aed); }
-        .btn-accent { background: linear-gradient(135deg, #f59e0b, #f97316); box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4); }
-        .btn-accent:hover { background: linear-gradient(135deg, #d97706, #ea580c); }
-        .btn-secondary { background: #333; border: 1px solid #444; }
-        .btn-secondary:hover { background: #444; }
-
+        textarea, select { width: 100%; background: var(--bg-input); border: 2px solid #333; border-radius: 0.5rem; padding: 1rem; color: white; font-size: 1rem; }
+        .btn { padding: 1rem; border-radius: 0.5rem; font-weight: 700; border: none; cursor: pointer; width: 100%; color: white; display: flex; justify-content: center; align-items: center; gap: 0.5rem; }
+        .btn-primary { background: var(--primary); }
+        .btn-accent { background: var(--accent); }
         .flex-btns { display: flex; gap: 1rem; margin-bottom: 1rem; }
-
-        /* Progress Bar */
-        .progress-container { background-color: var(--bg-input); border-radius: 999px; height: 0.75rem; width: 100%; overflow: hidden; margin-bottom: 1rem; display: none; }
-        .progress-bar { background: linear-gradient(to right, #6366f1, #ec4899); height: 100%; width: 0%; transition: width 0.3s ease; }
-        .status-text { text-align: center; color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem; display: none; }
-
-        /* Video Output */
-        #video-output { display: none; flex-direction: column; align-items: center; margin-top: 2rem; animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-        video { width: 100%; max-width: 300px; border-radius: 1rem; box-shadow: 0 10px 25px rgba(0,0,0,0.5); margin-bottom: 1rem; border: 2px solid #333; }
+        .progress-container { background: #2a2a2a; border-radius: 999px; height: 0.75rem; width: 100%; overflow: hidden; margin-bottom: 1rem; display: none; }
+        .progress-bar { background: linear-gradient(to right, #6366f1, #ec4899); height: 100%; width: 0%; transition: width 0.3s; }
+        .status-text { text-align: center; color: #888; font-size: 0.9rem; margin-bottom: 1rem; display: none; }
+        #video-output { display: none; flex-direction: column; align-items: center; margin-top: 2rem; }
+        video { width: 100%; max-width: 300px; border-radius: 1rem; margin-bottom: 1rem; border: 2px solid #333; }
         canvas { display: none; }
-
         .notice { background: rgba(245, 158, 11, 0.1); border: 1px solid #f59e0b; color: #fcd34d; padding: 10px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 1rem; display: none; }
-
-        /* Animations */
-        @keyframes slideDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes popIn { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-5px); } }
-        
-        .animate-spin { animation: spin 1s linear infinite; }
-        .animate-shake { animation: shake 0.4s ease-in-out; }
     </style>
 </head>
 <body>
@@ -75,7 +37,7 @@
 
     <div class="card">
         <div class="flex-btns">
-            <button onclick="getTrending()" id="trend-btn" class="btn btn-secondary" style="width: 50%;">🔥 Trending</button>
+            <button onclick="getTrending()" id="trend-btn" class="btn btn-secondary" style="width: 50%; background: #333;">🔥 Trending</button>
             <button onclick="generateVideo()" id="gen-btn" class="btn btn-primary" style="width: 50%;">🚀 Generate</button>
         </div>
 
@@ -98,18 +60,15 @@
                 <option value="anime style, vibrant">Anime</option>
                 <option value="3d cartoon, pixar style">3D Cartoon</option>
                 <option value="comic book, pop art">Comic Book</option>
-                <option value="cyberpunk, neon, futuristic">Cyberpunk</option>
             </select>
         </div>
 
         <div class="input-group">
-            <label>AI Voiceover (Interactive)</label>
+            <label>AI Voiceover</label>
             <select id="voice-select">
                 <option value="">Loading voices...</option>
             </select>
         </div>
-
-        <button onclick="regenerateScript()" id="regen-btn" class="btn btn-accent" style="margin-bottom: 1rem; display: none;">🔄 Regenerate Script</button>
 
         <div class="progress-container" id="progress-container">
             <div class="progress-bar" id="progress-bar"></div>
@@ -117,7 +76,7 @@
         <p class="status-text" id="status-text">Starting engine...</p>
         
         <div class="notice" id="audio-notice">
-            ⚠️ <strong>Note:</strong> For 100% mobile compatibility, the downloaded video will be silent. Use the preview to hear the AI voice, or add the voiceover in CapCut/TikTok!
+            ⚠️ <strong>Note:</strong> For mobile compatibility, the downloaded video is silent. The AI voice plays out loud while the video renders. Add the voice in CapCut/TikTok!
         </div>
 
         <div id="video-output">
@@ -126,7 +85,6 @@
         </div>
     </div>
 
-    <!-- Hidden Canvas for Rendering -->
     <canvas id="render-canvas" width="1080" height="1920"></canvas>
 
     <script>
@@ -135,63 +93,53 @@
         let currentScript = "";
         let generatedScenes = [];
         let isRendering = false;
-        let availableVoices = [];
+        let selectedVoice = null;
 
-        // --- 1. VOICE SETUP ---
+        // --- 1. FIXED VOICE SETUP (Male, Female, etc.) ---
         function populateVoices() {
-            availableVoices = window.speechSynthesis.getVoices();
+            const voices = window.speechSynthesis.getVoices();
             const select = document.getElementById('voice-select');
-            select.innerHTML = '';
-            
-            // Filter for English voices and add them
-            const englishVoices = availableVoices.filter(v => v.lang.includes('en'));
-            
-            if (englishVoices.length === 0) {
-                select.innerHTML = '<option value="">Default System Voice</option>';
-                return;
-            }
+            select.innerHTML = '<option value="female">Female Voice (Standard)</option>';
+            select.innerHTML += '<option value="male">Male Voice (Standard)</option>';
+            select.innerHTML += '<option value="child">Child Voice</option>';
+            select.innerHTML += '<option value="elder">Elderly Voice</option>';
 
-            englishVoices.forEach((voice, index) => {
-                const option = document.createElement('option');
-                option.value = index;
-                option.textContent = `${voice.name} (${voice.lang})`;
-                select.appendChild(option);
-            });
+            // Helper function to find a matching voice
+            window.getVoiceByType = (type) => {
+                if (type === 'male') return voices.find(v => v.name.includes('Male') || v.name.includes('David') || v.name.includes('Daniel')) || voices[0];
+                if (type === 'female') return voices.find(v => v.name.includes('Female') || v.name.includes('Samantha') || v.name.includes('Zira') || v.name.includes('Hazel')) || voices[0];
+                if (type === 'child') return voices.find(v => v.name.includes('Kid') || v.name.includes('Junior')) || voices[0];
+                if (type === 'elder') return voices.find(v => v.name.includes('Old') || v.name.includes('Elder')) || voices[1] || voices[0];
+                return voices[0];
+            };
         }
 
-        // Load voices when they are ready
         window.speechSynthesis.onvoiceschanged = populateVoices;
-        setTimeout(populateVoices, 1000); // Fallback
+        setTimeout(populateVoices, 500);
 
         // --- 2. TRENDING TOPICS ---
         async function getTrending() {
             const btn = document.getElementById('trend-btn');
-            btn.classList.add('animate-spin');
+            btn.innerText = "⏳ Loading...";
             try {
                 const res = await fetch(`${WORKER_URL}/api/trending`, { method: 'POST' });
                 const topics = await res.json();
+                if (topics.error) throw new Error(topics.error);
+                
                 const randomTopic = topics[Math.floor(Math.random() * topics.length)];
                 document.getElementById('topic').value = randomTopic;
-                btn.classList.remove('animate-spin');
-                btn.classList.add('animate-shake');
-                setTimeout(() => btn.classList.remove('animate-shake'), 500);
+                btn.innerText = "🔥 Trending";
             } catch (e) {
-                btn.classList.remove('animate-spin');
-                alert("Failed to get trends: " + e.message);
+                alert("Error getting trends: " + e.message);
+                btn.innerText = "🔥 Trending";
             }
         }
 
         // --- 3. MAIN VIDEO GENERATION ---
         async function generateVideo() {
             if (isRendering) return;
-            
             const topic = document.getElementById('topic').value.trim();
-            if (!topic) {
-                const btn = document.getElementById('gen-btn');
-                btn.classList.add('animate-shake');
-                setTimeout(() => btn.classList.remove('animate-shake'), 500);
-                return alert("Please enter a topic first!");
-            }
+            if (!topic) return alert("Please enter a topic first!");
 
             const duration = document.getElementById('duration').value;
             const style = document.getElementById('style').value;
@@ -205,12 +153,11 @@
                     body: JSON.stringify({ topic, duration, style })
                 });
                 
-                if (!res.ok) throw new Error("AI Script generation failed.");
                 const data = await res.json();
+                if (data.error) throw new Error(data.error);
                 
                 currentScript = data.script;
                 generatedScenes = data.scenes;
-                document.getElementById('regen-btn').style.display = 'flex';
                 
                 await renderVideo();
             } catch (error) {
@@ -218,15 +165,6 @@
                 alert("Error: " + error.message);
                 toggleUI(false);
             }
-        }
-
-        function regenerateScript() {
-            const btn = document.getElementById('regen-btn');
-            btn.classList.add('animate-spin');
-            setTimeout(() => {
-                btn.classList.remove('animate-spin');
-                generateVideo();
-            }, 500);
         }
 
         function toggleUI(loading, text = "") {
@@ -272,25 +210,29 @@
             }
 
             // Setup Voice
-            const voiceSelect = document.getElementById('voice-select');
-            const selectedVoiceIndex = voiceSelect.value;
-            const utterance = new SpeechSynthesisUtterance(currentScript);
-            utterance.rate = 1.1; // Slightly faster for engagement
-            utterance.pitch = 1.0;
+            const voiceSelect = document.getElementById('voice-select').value;
+            selectedVoice = window.getVoiceByType(voiceSelect);
             
-            if (selectedVoiceIndex !== "" && availableVoices[selectedVoiceIndex]) {
-                utterance.voice = availableVoices[selectedVoiceIndex];
-            }
-
-            // Speak text (Preview)
+            const utterance = new SpeechSynthesisUtterance(currentScript);
+            utterance.rate = 1.1;
+            utterance.voice = selectedVoice;
+            
+            // Speak text
             window.speechSynthesis.speak(utterance);
 
-            // Setup Video Recording
+            // Setup Video Recording (Robust Fallback)
             updateProgress(60, "Rendering Video...");
             const stream = canvas.captureStream(30);
-            const mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
-            const chunks = [];
+            let mediaRecorder;
             
+            try {
+                mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+            } catch (e) {
+                // Fallback for Safari/iOS
+                mediaRecorder = new MediaRecorder(stream); 
+            }
+
+            const chunks = [];
             mediaRecorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
             mediaRecorder.onstop = () => {
                 const blob = new Blob(chunks, { type: 'video/webm' });
@@ -305,7 +247,6 @@
             mediaRecorder.start();
 
             // Animation Loop
-            let currentScene = 0;
             const totalDurationMs = parseInt(document.getElementById('duration').value) * 1000;
             const msPerScene = totalDurationMs / generatedScenes.length;
             const startTime = Date.now();
@@ -313,7 +254,6 @@
             const drawFrame = () => {
                 const elapsed = Date.now() - startTime;
                 
-                // If we exceed the duration, stop rendering
                 if (elapsed >= totalDurationMs) {
                     mediaRecorder.stop();
                     return;
@@ -328,7 +268,7 @@
                 ctx.fillRect(0, 0, width, height);
                 
                 if (img && img.complete) {
-                    const scale = 1 + (sceneProgress * 0.15); // Zoom in
+                    const scale = 1 + (sceneProgress * 0.15); 
                     const drawWidth = width * scale;
                     const drawHeight = height * scale;
                     const offsetX = (width - drawWidth) / 2;
@@ -336,10 +276,9 @@
                     ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
                 }
 
-                // Draw Text Overlay
+                // Draw Text
                 ctx.fillStyle = "rgba(0,0,0,0.6)";
                 ctx.fillRect(0, height - 450, width, 450);
-                
                 ctx.fillStyle = "#ffffff";
                 ctx.font = "bold 65px 'Outfit', sans-serif";
                 ctx.textAlign = "center";

@@ -6,7 +6,7 @@
     <title>AI Animated Video Studio</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap');
-        :root { --bg-dark: #0a0a0a; --bg-card: #1a1a1a; --bg-input: #2a2a2a; --primary: #6366f1; --accent: #f59e0b; }
+        :root { --bg-dark: #0a0a0a; --bg-card: #1a1a1a; --bg-input: #2a2a2a; --primary: #6366f1; --accent: #f59e0b; --error: #ef4444; }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; -webkit-tap-highlight-color: transparent; }
         body { background-color: var(--bg-dark); color: #fff; min-height: 100vh; padding: 1rem; }
         .header { text-align: center; margin: 2rem 0; }
@@ -15,17 +15,21 @@
         .input-group { margin-bottom: 1.5rem; }
         .input-group label { display: block; margin-bottom: 0.5rem; font-weight: 700; font-size: 0.9rem; color: #ccc; }
         textarea, select { width: 100%; background: var(--bg-input); border: 2px solid #333; border-radius: 0.5rem; padding: 1rem; color: white; font-size: 1rem; }
-        .btn { padding: 1rem; border-radius: 0.5rem; font-weight: 700; border: none; cursor: pointer; width: 100%; color: white; display: flex; justify-content: center; align-items: center; gap: 0.5rem; }
+        .btn { padding: 1rem; border-radius: 0.5rem; font-weight: 700; border: none; cursor: pointer; width: 100%; color: white; display: flex; justify-content: center; align-items: center; gap: 0.5rem; transition: 0.2s; }
+        .btn:active { transform: scale(0.95); }
         .btn-primary { background: var(--primary); }
         .btn-accent { background: var(--accent); }
+        .btn-secondary { background: #333; }
         .flex-btns { display: flex; gap: 1rem; margin-bottom: 1rem; }
         .progress-container { background: #2a2a2a; border-radius: 999px; height: 0.75rem; width: 100%; overflow: hidden; margin-bottom: 1rem; display: none; }
         .progress-bar { background: linear-gradient(to right, #6366f1, #ec4899); height: 100%; width: 0%; transition: width 0.3s; }
         .status-text { text-align: center; color: #888; font-size: 0.9rem; margin-bottom: 1rem; display: none; }
         #video-output { display: none; flex-direction: column; align-items: center; margin-top: 2rem; }
         video { width: 100%; max-width: 300px; border-radius: 1rem; margin-bottom: 1rem; border: 2px solid #333; }
-        canvas { display: none; }
+        /* CRITICAL FIX: Mobile browsers will not record from a display:none canvas */
+        canvas { position: absolute; top: -9999px; left: -9999px; width: 1080px; height: 1920px; }
         .notice { background: rgba(245, 158, 11, 0.1); border: 1px solid #f59e0b; color: #fcd34d; padding: 10px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 1rem; display: none; }
+        .error-box { background: rgba(239, 68, 68, 0.1); border: 1px solid var(--error); color: #fca5a5; padding: 10px; border-radius: 8px; font-size: 0.9rem; margin-bottom: 1rem; display: none; }
     </style>
 </head>
 <body>
@@ -37,9 +41,11 @@
 
     <div class="card">
         <div class="flex-btns">
-            <button onclick="getTrending()" id="trend-btn" class="btn btn-secondary" style="width: 50%; background: #333;">🔥 Trending</button>
+            <button onclick="getTrending()" id="trend-btn" class="btn btn-secondary" style="width: 50%;">🔥 Trending</button>
             <button onclick="generateVideo()" id="gen-btn" class="btn btn-primary" style="width: 50%;">🚀 Generate</button>
         </div>
+
+        <div class="error-box" id="error-box"></div>
 
         <div class="input-group">
             <label>What is your video about?</label>
@@ -51,22 +57,28 @@
             <select id="duration">
                 <option value="15">15 Seconds</option>
                 <option value="30" selected>30 Seconds</option>
+                <option value="60">60 Seconds</option>
             </select>
         </div>
 
         <div class="input-group">
             <label>Visual Art Style</label>
             <select id="style">
-                <option value="anime style, vibrant">Anime</option>
-                <option value="3d cartoon, pixar style">3D Cartoon</option>
-                <option value="comic book, pop art">Comic Book</option>
+                <option value="anime style, studio ghibli, vibrant">Anime</option>
+                <option value="3d cartoon, pixar style, highly detailed">3D Cartoon</option>
+                <option value="comic book, pop art, thick lines">Comic Book</option>
+                <option value="cyberpunk, neon, futuristic, 4k">Cyberpunk</option>
+                <option value="watercolor painting, soft, artistic">Watercolor</option>
             </select>
         </div>
 
         <div class="input-group">
             <label>AI Voiceover</label>
             <select id="voice-select">
-                <option value="">Loading voices...</option>
+                <option value="female">Female Voice (Standard)</option>
+                <option value="male">Male Voice (Standard)</option>
+                <option value="child">Child Voice</option>
+                <option value="elder">Elderly Voice</option>
             </select>
         </div>
 
@@ -76,7 +88,7 @@
         <p class="status-text" id="status-text">Starting engine...</p>
         
         <div class="notice" id="audio-notice">
-            ⚠️ <strong>Note:</strong> For mobile compatibility, the downloaded video is silent. The AI voice plays out loud while the video renders. Add the voice in CapCut/TikTok!
+            ⚠️ <strong>Note:</strong> The downloaded video is silent. The AI voice plays live while rendering. Add the voice in CapCut/TikTok!
         </div>
 
         <div id="video-output">
@@ -93,34 +105,55 @@
         let currentScript = "";
         let generatedScenes = [];
         let isRendering = false;
-        let selectedVoice = null;
 
-        // --- 1. FIXED VOICE SETUP (Male, Female, etc.) ---
+        // --- VOICE SETUP ---
+        let availableVoices = [];
         function populateVoices() {
-            const voices = window.speechSynthesis.getVoices();
-            const select = document.getElementById('voice-select');
-            select.innerHTML = '<option value="female">Female Voice (Standard)</option>';
-            select.innerHTML += '<option value="male">Male Voice (Standard)</option>';
-            select.innerHTML += '<option value="child">Child Voice</option>';
-            select.innerHTML += '<option value="elder">Elderly Voice</option>';
-
-            // Helper function to find a matching voice
-            window.getVoiceByType = (type) => {
-                if (type === 'male') return voices.find(v => v.name.includes('Male') || v.name.includes('David') || v.name.includes('Daniel')) || voices[0];
-                if (type === 'female') return voices.find(v => v.name.includes('Female') || v.name.includes('Samantha') || v.name.includes('Zira') || v.name.includes('Hazel')) || voices[0];
-                if (type === 'child') return voices.find(v => v.name.includes('Kid') || v.name.includes('Junior')) || voices[0];
-                if (type === 'elder') return voices.find(v => v.name.includes('Old') || v.name.includes('Elder')) || voices[1] || voices[0];
-                return voices[0];
-            };
+            availableVoices = window.speechSynthesis.getVoices();
         }
-
         window.speechSynthesis.onvoiceschanged = populateVoices;
         setTimeout(populateVoices, 500);
 
-        // --- 2. TRENDING TOPICS ---
+        function getVoiceByType(type) {
+            if (availableVoices.length === 0) return null;
+            let voice;
+            if (type === 'male') voice = availableVoices.find(v => v.name.includes('Male') || v.name.includes('David') || v.name.includes('Daniel') || v.name.includes('Guy'));
+            else if (type === 'child') voice = availableVoices.find(v => v.name.includes('Kid') || v.name.includes('Junior') || v.name.includes('Child'));
+            else if (type === 'elder') voice = availableVoices.find(v => v.name.includes('Old') || v.name.includes('Elder'));
+            else voice = availableVoices.find(v => v.name.includes('Female') || v.name.includes('Samantha') || v.name.includes('Zira') || v.name.includes('Hazel'));
+            return voice || availableVoices[0];
+        }
+
+        // --- UI HELPERS ---
+        function showError(msg) {
+            const box = document.getElementById('error-box');
+            box.innerText = "❌ Error: " + msg;
+            box.style.display = 'block';
+            toggleUI(false);
+        }
+
+        function toggleUI(loading, text = "") {
+            isRendering = loading;
+            document.getElementById('gen-btn').disabled = loading;
+            document.getElementById('progress-container').style.display = loading ? 'block' : 'none';
+            document.getElementById('status-text').style.display = loading ? 'block' : 'none';
+            document.getElementById('video-output').style.display = 'none';
+            document.getElementById('audio-notice').style.display = 'none';
+            document.getElementById('error-box').style.display = 'none';
+            if (text) document.getElementById('status-text').innerText = text;
+        }
+
+        function updateProgress(percent, text) {
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+            if (text) document.getElementById('status-text').innerText = text;
+        }
+
+        // --- 1. TRENDING TOPICS ---
         async function getTrending() {
             const btn = document.getElementById('trend-btn');
             btn.innerText = "⏳ Loading...";
+            document.getElementById('error-box').style.display = 'none';
+            
             try {
                 const res = await fetch(`${WORKER_URL}/api/trending`, { method: 'POST' });
                 const topics = await res.json();
@@ -130,12 +163,12 @@
                 document.getElementById('topic').value = randomTopic;
                 btn.innerText = "🔥 Trending";
             } catch (e) {
-                alert("Error getting trends: " + e.message);
+                showError(e.message);
                 btn.innerText = "🔥 Trending";
             }
         }
 
-        // --- 3. MAIN VIDEO GENERATION ---
+        // --- 2. MAIN GENERATION ---
         async function generateVideo() {
             if (isRendering) return;
             const topic = document.getElementById('topic').value.trim();
@@ -147,6 +180,7 @@
             toggleUI(true, "Writing script with AI...");
 
             try {
+                // Fetch script
                 const res = await fetch(`${WORKER_URL}/api/script`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -159,38 +193,23 @@
                 currentScript = data.script;
                 generatedScenes = data.scenes;
                 
+                // Render Video
                 await renderVideo();
             } catch (error) {
                 console.error(error);
-                alert("Error: " + error.message);
-                toggleUI(false);
+                showError(error.message);
             }
         }
 
-        function toggleUI(loading, text = "") {
-            isRendering = loading;
-            document.getElementById('gen-btn').disabled = loading;
-            document.getElementById('progress-container').style.display = loading ? 'block' : 'none';
-            document.getElementById('status-text').style.display = loading ? 'block' : 'none';
-            document.getElementById('video-output').style.display = 'none';
-            document.getElementById('audio-notice').style.display = 'none';
-            if (text) document.getElementById('status-text').innerText = text;
-        }
-
-        function updateProgress(percent, text) {
-            document.getElementById('progress-bar').style.width = `${percent}%`;
-            if (text) document.getElementById('status-text').innerText = text;
-        }
-
-        // --- 4. THE 2.5D CANVAS RENDERER ---
+        // --- 3. THE RENDERER ---
         async function renderVideo() {
             const canvas = document.getElementById('render-canvas');
             const ctx = canvas.getContext('2d');
             const width = canvas.width;
             const height = canvas.height;
             
-            // Preload Images
-            updateProgress(20, "Generating AI Images...");
+            // Preload Images with Timeout
+            updateProgress(20, "Generating AI Images (This takes ~10s)...");
             const loadedImages = [];
             
             for (let i = 0; i < generatedScenes.length; i++) {
@@ -200,40 +219,66 @@
                 
                 const img = new Image();
                 img.crossOrigin = "anonymous";
-                img.src = imageUrl;
-                await new Promise((resolve) => {
-                    img.onload = resolve;
-                    img.onerror = resolve; 
+                
+                // Promise with 15s timeout to prevent hanging
+                const imgPromise = new Promise((resolve) => {
+                    img.onload = () => resolve(true);
+                    img.onerror = () => resolve(false);
+                    setTimeout(() => resolve(false), 15000); 
                 });
-                loadedImages.push(img);
-                updateProgress(20 + ((i / generatedScenes.length) * 30), `Generating Image ${i+1}/${generatedScenes.length}...`);
+                
+                img.src = imageUrl;
+                const success = await imgPromise;
+                
+                if (success) {
+                    loadedImages.push(img);
+                } else {
+                    // Create a fallback black image if Pollinations fails
+                    const fallbackCanvas = document.createElement('canvas');
+                    fallbackCanvas.width = 1080; fallbackCanvas.height = 1920;
+                    const fCtx = fallbackCanvas.getContext('2d');
+                    fCtx.fillStyle = "#1a1a1a";
+                    fCtx.fillRect(0, 0, 1080, 1920);
+                    fCtx.fillStyle = "#fff";
+                    fCtx.font = "50px sans-serif";
+                    fCtx.fillText(scene.text, 100, 960);
+                    const fallbackImg = new Image();
+                    fallbackImg.src = fallbackCanvas.toDataURL();
+                    await new Promise(r => fallbackImg.onload = r);
+                    loadedImages.push(fallbackImg);
+                }
+                
+                updateProgress(20 + ((i + 1) / generatedScenes.length * 40), `Generating Image ${i+1}/${generatedScenes.length}...`);
             }
 
             // Setup Voice
-            const voiceSelect = document.getElementById('voice-select').value;
-            selectedVoice = window.getVoiceByType(voiceSelect);
-            
+            const voiceType = document.getElementById('voice-select').value;
             const utterance = new SpeechSynthesisUtterance(currentScript);
             utterance.rate = 1.1;
-            utterance.voice = selectedVoice;
-            
-            // Speak text
+            utterance.voice = getVoiceByType(voiceType);
             window.speechSynthesis.speak(utterance);
 
-            // Setup Video Recording (Robust Fallback)
+            // Setup MediaRecorder (Safe MIME type detection)
             updateProgress(60, "Rendering Video...");
             const stream = canvas.captureStream(30);
+            let options = { mimeType: 'video/webm;codecs=vp9' };
+            if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+                options = { mimeType: 'video/webm' };
+                if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+                    options = { mimeType: 'video/mp4' };
+                }
+            }
+
             let mediaRecorder;
-            
             try {
-                mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+                mediaRecorder = new MediaRecorder(stream, options);
             } catch (e) {
-                // Fallback for Safari/iOS
-                mediaRecorder = new MediaRecorder(stream); 
+                return showError("Your browser does not support video recording. Please try Chrome or Safari on desktop.");
             }
 
             const chunks = [];
             mediaRecorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+            
             mediaRecorder.onstop = () => {
                 const blob = new Blob(chunks, { type: 'video/webm' });
                 const url = URL.createObjectURL(blob);
@@ -262,13 +307,13 @@
                 const sceneIndex = Math.min(Math.floor(elapsed / msPerScene), generatedScenes.length - 1);
                 const sceneProgress = (elapsed % msPerScene) / msPerScene;
 
-                // Draw Image with Ken Burns Effect
+                // Draw Image
                 const img = loadedImages[sceneIndex];
                 ctx.fillStyle = "#000";
                 ctx.fillRect(0, 0, width, height);
                 
                 if (img && img.complete) {
-                    const scale = 1 + (sceneProgress * 0.15); 
+                    const scale = 1 + (sceneProgress * 0.15); // Ken Burns zoom
                     const drawWidth = width * scale;
                     const drawHeight = height * scale;
                     const offsetX = (width - drawWidth) / 2;
@@ -276,11 +321,11 @@
                     ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
                 }
 
-                // Draw Text
+                // Draw Text Overlay
                 ctx.fillStyle = "rgba(0,0,0,0.6)";
                 ctx.fillRect(0, height - 450, width, 450);
                 ctx.fillStyle = "#ffffff";
-                ctx.font = "bold 65px 'Outfit', sans-serif";
+                ctx.font = "bold 65px sans-serif";
                 ctx.textAlign = "center";
                 
                 const words = generatedScenes[sceneIndex].text.split(' ');

@@ -3,338 +3,327 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>AI Animated Video Studio</title>
+    <title>Viral Clip Generator</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap');
-        :root { --bg-dark: #0a0a0a; --bg-card: #1a1a1a; --bg-input: #2a2a2a; --primary: #6366f1; --accent: #f59e0b; --error: #ef4444; --success: #10b981; }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; -webkit-tap-highlight-color: transparent; }
-        body { background-color: var(--bg-dark); color: #fff; min-height: 100vh; padding: 1rem; }
+        :root { --bg: #0f172a; --card: #1e293b; --input: #0f172a; --primary: #3b82f6; --accent: #ef4444; --text: #f8fafc; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; }
+        body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 1rem; display: flex; flex-direction: column; align-items: center; }
         .header { text-align: center; margin: 2rem 0; }
-        .header h1 { font-size: 2.5rem; font-weight: 900; background: linear-gradient(to right, #6366f1, #ec4899); -webkit-background-clip: text; color: transparent; }
-        .card { background-color: var(--bg-card); padding: 1.5rem; border-radius: 1rem; max-width: 42rem; margin: 0 auto; border: 1px solid #333; }
-        .input-group { margin-bottom: 1.5rem; }
-        .input-group label { display: block; margin-bottom: 0.5rem; font-weight: 700; font-size: 0.9rem; color: #ccc; }
-        textarea, select { width: 100%; background: var(--bg-input); border: 2px solid #333; border-radius: 0.5rem; padding: 1rem; color: white; font-size: 1rem; }
-        .btn { padding: 1rem; border-radius: 0.5rem; font-weight: 700; border: none; cursor: pointer; width: 100%; color: white; display: flex; justify-content: center; align-items: center; gap: 0.5rem; transition: 0.2s; }
-        .btn:active { transform: scale(0.95); }
-        .btn-primary { background: var(--primary); }
-        .btn-secondary { background: #333; }
-        .flex-btns { display: flex; gap: 1rem; margin-bottom: 1rem; }
+        .header h1 { font-size: 2.5rem; font-weight: 900; background: linear-gradient(to right, #3b82f6, #ef4444); -webkit-background-clip: text; color: transparent; }
+        .card { background: var(--card); padding: 1.5rem; border-radius: 1rem; width: 100%; max-width: 800px; border: 1px solid #334155; }
         
-        /* Console Log Box */
-        .console-box { background: #000; border: 1px solid #333; border-radius: 0.5rem; padding: 1rem; font-family: monospace; font-size: 0.85rem; margin-bottom: 1rem; display: none; max-height: 150px; overflow-y: auto; color: #10b981; }
+        /* Upload UI */
+        .upload-box { border: 2px dashed #475569; padding: 3rem; text-align: center; border-radius: 1rem; cursor: pointer; transition: 0.2s; margin-bottom: 1rem; }
+        .upload-box:hover { border-color: var(--primary); background: rgba(59, 130, 246, 0.1); }
+        input[type="file"] { display: none; }
         
-        /* VISIBLE Canvas Preview */
-        .preview-container { display: none; flex-direction: column; align-items: center; margin-top: 1rem; }
-        .phone-frame { width: 100%; max-width: 280px; aspect-ratio: 9/16; background: #000; border-radius: 1.5rem; border: 4px solid #333; overflow: hidden; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
-        canvas { width: 100%; height: 100%; display: block; }
+        /* Editor UI */
+        #editor-ui { display: none; }
+        .video-container { background: #000; border-radius: 0.5rem; overflow: hidden; margin-bottom: 1rem; display: flex; justify-content: center; }
+        video { max-width: 100%; max-height: 400px; }
         
-        #video-output { display: none; flex-direction: column; align-items: center; margin-top: 1rem; }
-        video { width: 100%; max-width: 280px; border-radius: 1rem; margin-bottom: 1rem; border: 2px solid #333; }
-        .error-box { background: rgba(239, 68, 68, 0.2); border: 2px solid var(--error); color: #fff; padding: 15px; border-radius: 8px; font-size: 1rem; margin-bottom: 1rem; display: none; text-align: center; }
-        .notice { background: rgba(245, 158, 11, 0.1); border: 1px solid #f59e0b; color: #fcd34d; padding: 10px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 1rem; display: none; }
+        .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+        @media (max-width: 600px) { .controls { grid-template-columns: 1fr; } }
+        
+        .input-group { display: flex; flex-direction: column; }
+        .input-group label { font-size: 0.9rem; color: #94a3b8; margin-bottom: 0.5rem; font-weight: 700; }
+        input[type="number"], select { background: var(--input); border: 1px solid #334155; padding: 0.75rem; border-radius: 0.5rem; color: white; font-size: 1rem; }
+        
+        .btn { padding: 1rem; border-radius: 0.5rem; font-weight: 700; border: none; cursor: pointer; width: 100%; color: white; display: flex; justify-content: center; align-items: center; gap: 0.5rem; transition: 0.2s; font-size: 1rem; }
+        .btn-blue { background: var(--primary); }
+        .btn-red { background: var(--accent); }
+        .btn:active { transform: scale(0.98); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        .ai-box { background: rgba(59, 130, 246, 0.1); border: 1px solid var(--primary); padding: 1rem; border-radius: 0.5rem; margin-bottom: 1rem; display: none; }
+        .ai-box h3 { color: var(--primary); margin-bottom: 0.5rem; font-size: 1.1rem; }
+        .clip-suggestion { background: var(--input); padding: 0.75rem; border-radius: 0.5rem; margin-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center; cursor: pointer; border: 1px solid #334155; transition: 0.2s; }
+        .clip-suggestion:hover { border-color: var(--primary); transform: translateX(5px); }
+        
+        canvas { display: none; }
+        #loading { display: none; text-align: center; color: #3b82f6; font-weight: bold; margin-top: 1rem; }
     </style>
 </head>
 <body>
 
     <div class="header">
-        <h1>AI Animated Studio</h1>
-        <p>Generate viral animated videos in seconds</p>
+        <h1>Viral Clip Generator</h1>
+        <p>Upload a video, crop it, and find the hype moments.</p>
     </div>
 
     <div class="card">
-        <div class="flex-btns">
-            <button onclick="getTrending()" id="trend-btn" class="btn btn-secondary" style="width: 50%;">🔥 Trending</button>
-            <button onclick="startGeneration()" id="gen-btn" class="btn btn-primary" style="width: 50%;">🚀 Generate</button>
+        <!-- UPLOAD SECTION -->
+        <div id="upload-section">
+            <label for="video-upload" class="upload-box">
+                <h2 style="margin-bottom: 0.5rem;">📁 Click to Upload Video</h2>
+                <p style="color: #94a3b8;">Select a .mp4 or .mov file from your device</p>
+            </label>
+            <input type="file" id="video-upload" accept="video/*" onchange="handleUpload(event)">
         </div>
 
-        <!-- ERROR BOX -->
-        <div class="error-box" id="error-box"></div>
-
-        <div class="input-group">
-            <label>What is your video about?</label>
-            <textarea id="topic" rows="2" placeholder="e.g., 3 scary facts about the deep ocean..."></textarea>
-        </div>
-
-        <div class="input-group">
-            <label>Video Length</label>
-            <select id="duration">
-                <option value="10">10 Seconds (Fast Test)</option>
-                <option value="15">15 Seconds</option>
-                <option value="30" selected>30 Seconds</option>
-            </select>
-        </div>
-
-        <div class="input-group">
-            <label>Visual Art Style</label>
-            <select id="style">
-                <option value="anime style, vibrant">Anime</option>
-                <option value="3d cartoon, pixar style">3D Cartoon</option>
-                <option value="comic book, pop art">Comic Book</option>
-                <option value="cyberpunk, neon, futuristic">Cyberpunk</option>
-            </select>
-        </div>
-
-        <div class="input-group">
-            <label>AI Voiceover</label>
-            <select id="voice-select">
-                <option value="female">Female Voice (Standard)</option>
-                <option value="male">Male Voice (Standard)</option>
-            </select>
-        </div>
-
-        <!-- LOG BOX -->
-        <div class="console-box" id="console-box"></div>
-
-        <!-- VISIBLE PREVIEW -->
-        <div class="preview-container" id="preview-container">
-            <div class="phone-frame">
-                <canvas id="render-canvas" width="1080" height="1920"></canvas>
+        <!-- EDITOR SECTION -->
+        <div id="editor-ui">
+            <div class="video-container">
+                <video id="preview-video" controls></video>
             </div>
-            <p style="color:#888; font-size:12px; margin-top:10px;">Recording in progress... please wait.</p>
-        </div>
-        
-        <div class="notice" id="audio-notice">
-            ⚠️ <strong>Note:</strong> The downloaded video is silent. The AI voice plays live while rendering. Add the voice in CapCut/TikTok!
-        </div>
+            
+            <!-- AI SUGGESTIONS -->
+            <div class="ai-box" id="ai-box">
+                <h3>🔥 AI Detected Hype Moments</h3>
+                <p style="font-size: 0.85rem; color: #cbd5e1; margin-bottom: 1rem;">Click a moment to jump to that timestamp.</p>
+                <div id="suggestions-list"></div>
+            </div>
 
-        <div id="video-output">
-            <video id="final-video" controls loop></video>
-            <a id="download-link" download="animated-video.webm" class="btn btn-primary">⬇️ Download Video</a>
+            <div class="controls">
+                <div class="input-group">
+                    <label>Start Time (Seconds)</label>
+                    <input type="number" id="start-time" value="0" step="1">
+                </div>
+                <div class="input-group">
+                    <label>End Time (Seconds)</label>
+                    <input type="number" id="end-time" value="15" step="1">
+                </div>
+                <div class="input-group">
+                    <label>Aspect Ratio</label>
+                    <select id="aspect-ratio">
+                        <option value="9/16">9:16 (TikTok / Shorts)</option>
+                        <option value="1/1">1:1 (Instagram)</option>
+                        <option value="16/9">16:9 (YouTube)</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Action</label>
+                    <button class="btn btn-blue" onclick="generateClip()">✂️ Crop & Download Clip</button>
+                </div>
+            </div>
+            
+            <div id="loading">⏳ Rendering your clip... Please wait.</div>
         </div>
     </div>
 
+    <!-- Hidden Canvas for Video Processing -->
+    <canvas id="clip-canvas"></canvas>
+
     <script>
-        const WORKER_URL = "https://video-backend.taimoor-28092001.workers.dev"; 
-        
-        let currentScript = "";
-        let generatedScenes = [];
-        let isRendering = false;
-        let availableVoices = [];
+        let videoElement = document.getElementById('preview-video');
+        let uploadedVideoURL = null;
+        let videoDuration = 0;
 
-        function log(msg) {
-            const box = document.getElementById('console-box');
-            box.style.display = 'block';
-            box.innerHTML += `> ${msg}<br>`;
-            box.scrollTop = box.scrollHeight;
-        }
+        // Handle File Upload
+        function handleUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
 
-        function showError(msg) {
-            const box = document.getElementById('error-box');
-            box.innerText = "❌ " + msg;
-            box.style.display = 'block';
-            isRendering = false;
-            document.getElementById('gen-btn').disabled = false;
-            log("ERROR: " + msg);
-        }
-
-        function resetUI() {
-            document.getElementById('console-box').innerHTML = '';
-            document.getElementById('error-box').style.display = 'none';
-            document.getElementById('video-output').style.display = 'none';
-            document.getElementById('preview-container').style.display = 'none';
-            document.getElementById('audio-notice').style.display = 'none';
-            isRendering = true;
-            document.getElementById('gen-btn').disabled = true;
-            log("System initialized.");
-        }
-
-        function populateVoices() { availableVoices = window.speechSynthesis.getVoices(); }
-        window.speechSynthesis.onvoiceschanged = populateVoices;
-        setTimeout(populateVoices, 500);
-
-        async function getTrending() {
-            const btn = document.getElementById('trend-btn');
-            btn.innerText = "⏳ Loading...";
-            try {
-                const res = await fetch(`${WORKER_URL}/api/trending`, { method: 'POST' });
-                const data = await res.json();
-                if (data.error) throw new Error(data.error);
-                const topicArray = data.topics || ["AI Cooking Hacks", "Space Secrets"];
-                document.getElementById('topic').value = topicArray[Math.floor(Math.random() * topicArray.length)];
-                btn.innerText = "🔥 Trending";
-            } catch (e) {
-                alert("Error getting trends: " + e.message);
-                btn.innerText = "🔥 Trending";
-            }
-        }
-
-        async function startGeneration() {
-            if (isRendering) return;
-            const topic = document.getElementById('topic').value.trim();
-            if (!topic) return alert("Please enter a topic first!");
-
-            resetUI();
-            const duration = document.getElementById('duration').value;
-            const style = document.getElementById('style').value;
-
-            try {
-                log("Calling AI Script Generator...");
-                const res = await fetch(`${WORKER_URL}/api/script`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ topic, duration, style })
-                });
-                
-                const data = await res.json();
-                if (data.error) throw new Error(data.error);
-                
-                log("Script generated successfully.");
-                currentScript = data.script;
-                generatedScenes = data.scenes;
-                
-                await renderVideo();
-            } catch (error) {
-                showError(error.message);
-            }
-        }
-
-        async function renderVideo() {
-            document.getElementById('preview-container').style.display = 'flex';
-            const canvas = document.getElementById('render-canvas');
-            const ctx = canvas.getContext('2d');
-            const width = canvas.width;
-            const height = canvas.height;
+            uploadedVideoURL = URL.createObjectURL(file);
+            videoElement.src = uploadedVideoURL;
             
-            const loadedImages = [];
-            
-            // 1. FETCH IMAGES
-            for (let i = 0; i < generatedScenes.length; i++) {
-                log(`Fetching AI Image ${i+1} of ${generatedScenes.length}...`);
-                const scene = generatedScenes[i];
-                const seed = Math.floor(Math.random() * 100000);
-                const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(scene.visual_prompt)}?width=1080&height=1920&nologo=true&seed=${seed}`;
-                
-                const img = new Image();
-                img.crossOrigin = "anonymous";
-                
-                const imgPromise = new Promise((resolve) => {
-                    img.onload = () => resolve(true);
-                    img.onerror = () => resolve(false);
-                    setTimeout(() => resolve(false), 15000); // 15s timeout per image
-                });
-                
-                img.src = imageUrl;
-                const success = await imgPromise;
-                
-                if (success) {
-                    loadedImages.push(img);
-                    log(`Image ${i+1} loaded.`);
-                } else {
-                    log(`Image ${i+1} failed, using fallback.`);
-                    const fallbackCanvas = document.createElement('canvas');
-                    fallbackCanvas.width = 1080; fallbackCanvas.height = 1920;
-                    const fCtx = fallbackCanvas.getContext('2d');
-                    fCtx.fillStyle = "#1a1a1a";
-                    fCtx.fillRect(0, 0, 1080, 1920);
-                    fCtx.fillStyle = "#ffffff";
-                    fCtx.font = "bold 60px sans-serif";
-                    fCtx.textAlign = "center";
-                    fCtx.fillText("Loading...", 540, 960);
-                    const fallbackImg = new Image();
-                    fallbackImg.src = fallbackCanvas.toDataURL();
-                    await new Promise(r => fallbackImg.onload = r);
-                    loadedImages.push(fallbackImg);
-                }
-            }
+            document.getElementById('upload-section').style.display = 'none';
+            document.getElementById('editor-ui').style.display = 'block';
 
-            // 2. AUDIO
-            log("Starting AI Voiceover...");
-            const voiceType = document.getElementById('voice-select').value;
-            const utterance = new SpeechSynthesisUtterance(currentScript);
-            utterance.rate = 1.1;
-            if (availableVoices.length > 0) utterance.voice = availableVoices[0];
-            window.speechSynthesis.speak(utterance);
-
-            // 3. RECORD
-            log("Starting Video Recorder...");
-            const stream = canvas.captureStream(30); // 30 FPS
-            
-            let mediaRecorder;
-            try {
-                // Use simple webm for max compatibility
-                mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
-            } catch (e) {
-                return showError("MediaRecorder not supported on this browser.");
-            }
-
-            const chunks = [];
-            mediaRecorder.ondataavailable = e => { 
-                if (e.data.size > 0) chunks.push(e.data); 
+            videoElement.onloadedmetadata = () => {
+                videoDuration = videoElement.duration;
+                document.getElementById('end-time').value = Math.min(30, Math.floor(videoDuration));
+                document.getElementById('end-time').max = Math.floor(videoDuration);
+                document.getElementById('start-time').max = Math.floor(videoDuration);
+                
+                // Start AI Audio Analysis
+                analyzeAudioForHype(uploadedVideoURL);
             };
+        }
+
+        // ------------------------------------------
+        // AI HYPE DETECTION (Audio Volume Analysis)
+        // ------------------------------------------
+        async function analyzeAudioForHype(url) {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const response = await fetch(url);
+                const arrayBuffer = await response.arrayBuffer();
+                const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+                
+                const channelData = audioBuffer.getChannelData(0); // Get left channel
+                const sampleRate = audioBuffer.sampleRate;
+                
+                // Calculate volume every 1 second
+                const seconds = Math.floor(audioBuffer.duration);
+                const volumes = [];
+                const samplesPerSecond = sampleRate;
+                
+                for (let i = 0; i < seconds; i++) {
+                    let sum = 0;
+                    const startSample = i * samplesPerSecond;
+                    for (let j = 0; j < samplesPerSecond; j += 100) { // Check every 100th sample for speed
+                        sum += Math.abs(channelData[startSample + j] || 0);
+                    }
+                    volumes.push(sum / (samplesPerSecond / 100));
+                }
+
+                // Find the peak volumes (hype moments)
+                const maxVol = Math.max(...volumes);
+                const threshold = maxVol * 0.8; // Top 20% of loudest moments
+                
+                const hypeMoments = [];
+                volumes.forEach((vol, index) => {
+                    if (vol > threshold && index > 2 && index < seconds - 15) {
+                        // Ensure we don't overlap suggestions
+                        if (!hypeMoments.some(m => Math.abs(m - index) < 15)) {
+                            hypeMoments.push(index);
+                        }
+                    }
+                });
+
+                // Show UI
+                const list = document.getElementById('suggestions-list');
+                list.innerHTML = '';
+                
+                if (hypeMoments.length === 0) {
+                    list.innerHTML = '<p style="color:#94a3b8;">No clear spikes found. Try manually selecting a clip.</p>';
+                } else {
+                    hypeMoments.slice(0, 3).forEach(time => {
+                        const div = document.createElement('div');
+                        div.className = 'clip-suggestion';
+                        div.innerHTML = `
+                            <div>🔥 Loud moment detected</div>
+                            <div style="color: #3b82f6; font-weight: bold;">Jump to ${formatTime(time)}</div>
+                        `;
+                        div.onclick = () => {
+                            document.getElementById('start-time').value = time;
+                            document.getElementById('end-time').value = time + 15;
+                            videoElement.currentTime = time;
+                        };
+                        list.appendChild(div);
+                    });
+                }
+                
+                document.getElementById('ai-box').style.display = 'block';
+            } catch (e) {
+                console.error("Audio analysis failed:", e);
+                // Failsafe suggestions
+                document.getElementById('suggestions-list').innerHTML = '<p style="color:#94a3b8;">Audio analysis failed. Please clip manually.</p>';
+                document.getElementById('ai-box').style.display = 'block';
+            }
+        }
+
+        function formatTime(seconds) {
+            const m = Math.floor(seconds / 60);
+            const s = Math.floor(seconds % 60);
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+
+        // ------------------------------------------
+        // CLIP GENERATION (Canvas + MediaRecorder)
+        // ------------------------------------------
+        async function generateClip() {
+            const start = parseFloat(document.getElementById('start-time').value);
+            const end = parseFloat(document.getElementById('end-time').value);
+            const ratio = document.getElementById('aspect-ratio').value;
+
+            if (end <= start) return alert("End time must be greater than start time.");
+            if (end > videoDuration) return alert("End time exceeds video duration.");
+
+            const btn = document.querySelector('.btn-blue');
+            const loading = document.getElementById('loading');
+            btn.disabled = true;
+            loading.style.display = 'block';
+
+            const canvas = document.getElementById('clip-canvas');
+            const ctx = canvas.getContext('2d');
+
+            // Determine Canvas Dimensions based on Ratio
+            let canvasWidth, canvasHeight;
+            if (ratio === '9/16') { canvasWidth = 1080; canvasHeight = 1920; }
+            else if (ratio === '1/1') { canvasWidth = 1080; canvasHeight = 1080; }
+            else { canvasWidth = 1920; canvasHeight = 1080; }
+            
+            canvas.width = canvasWidth;
+            canvas.height = canvasHeight;
+
+            // Create a temporary video element for rendering
+            const renderVideo = document.createElement('video');
+            renderVideo.src = uploadedVideoURL;
+            renderVideo.muted = false; // We want audio in the clip!
+            
+            await new Promise(resolve => renderVideo.onloadedmetadata = resolve);
+            
+            // Setup Audio Context for recording audio
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const source = audioCtx.createMediaElementSource(renderVideo);
+            const dest = audioCtx.createMediaStreamDestination();
+            source.connect(dest);
+            source.connect(audioCtx.destination); // Play out loud too
+
+            // Combine Canvas Video and Audio
+            const videoStream = canvas.captureStream(30);
+            const combinedStream = new MediaStream([
+                ...videoStream.getVideoTracks(),
+                ...dest.stream.getAudioTracks()
+            ]);
+
+            // Use MP4 for best social media compatibility, fallback to WebM
+            let options = { mimeType: 'video/mp4' };
+            if (!MediaRecorder.isTypeSupported('video/mp4')) {
+                options = { mimeType: 'video/webm;codecs=vp9' };
+            }
+
+            const mediaRecorder = new MediaRecorder(combinedStream, options);
+            const chunks = [];
+            
+            mediaRecorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
             
             mediaRecorder.onstop = () => {
-                log("Recording finished! Building video file...");
-                const blob = new Blob(chunks, { type: 'video/webm' });
+                const blob = new Blob(chunks, { type: options.mimeType });
                 const url = URL.createObjectURL(blob);
-                document.getElementById('final-video').src = url;
-                document.getElementById('download-link').href = url;
-                document.getElementById('video-output').style.display = 'flex';
-                document.getElementById('audio-notice').style.display = 'block';
-                isRendering = false;
-                document.getElementById('gen-btn').disabled = false;
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `viral-clip-${Date.now()}.mp4`;
+                a.click();
+                
+                btn.disabled = false;
+                loading.style.display = 'none';
             };
 
+            // Start rendering
+            renderVideo.currentTime = start;
+            await new Promise(resolve => renderVideo.onseeked = resolve);
+            
             mediaRecorder.start();
 
-            const totalDurationMs = parseInt(document.getElementById('duration').value) * 1000;
-            const msPerScene = totalDurationMs / generatedScenes.length;
-            const startTime = Date.now();
-
-            // 4. DRAW LOOP
             const drawFrame = () => {
-                const elapsed = Date.now() - startTime;
-                
-                if (elapsed >= totalDurationMs) {
-                    log("Render complete. Stopping recorder.");
+                if (renderVideo.currentTime >= end || renderVideo.ended) {
                     mediaRecorder.stop();
+                    audioCtx.close();
                     return;
                 }
 
-                const sceneIndex = Math.min(Math.floor(elapsed / msPerScene), generatedScenes.length - 1);
-                const sceneProgress = (elapsed % msPerScene) / msPerScene;
+                // Calculate crop math to fill the canvas while maintaining aspect ratio
+                const videoRatio = renderVideo.videoWidth / renderVideo.videoHeight;
+                const canvasRatio = canvasWidth / canvasHeight;
+                
+                let drawWidth, drawHeight, offsetX, offsetY;
 
-                // Clear background
+                if (videoRatio > canvasRatio) {
+                    // Video is wider than canvas (crop sides)
+                    drawHeight = canvasHeight;
+                    drawWidth = renderVideo.videoWidth * (canvasHeight / renderVideo.videoHeight);
+                    offsetX = (canvasWidth - drawWidth) / 2;
+                    offsetY = 0;
+                } else {
+                    // Video is taller than canvas (crop top/bottom)
+                    drawWidth = canvasWidth;
+                    drawHeight = renderVideo.videoHeight * (canvasWidth / renderVideo.videoWidth);
+                    offsetX = 0;
+                    offsetY = (canvasHeight - drawHeight) / 2;
+                }
+
                 ctx.fillStyle = "#000";
-                ctx.fillRect(0, 0, width, height);
-                
-                // Draw image (Ken Burns)
-                const img = loadedImages[sceneIndex];
-                if (img && img.complete) {
-                    const scale = 1 + (sceneProgress * 0.15); // Zoom in
-                    const drawWidth = width * scale;
-                    const drawHeight = height * scale;
-                    const offsetX = (width - drawWidth) / 2;
-                    const offsetY = (height - drawHeight) / 2;
-                    ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
-                }
-
-                // Draw text overlay
-                ctx.fillStyle = "rgba(0,0,0,0.6)";
-                ctx.fillRect(0, height - 450, width, 450);
-                ctx.fillStyle = "#ffffff";
-                ctx.font = "bold 65px sans-serif";
-                ctx.textAlign = "center";
-                
-                const words = generatedScenes[sceneIndex].text.split(' ');
-                let line = '';
-                let y = height - 300;
-                
-                for(let n = 0; n < words.length; n++) {
-                    let testLine = line + words[n] + ' ';
-                    if (ctx.measureText(testLine).width > width - 120 && n > 0) {
-                        ctx.fillText(line, width / 2, y);
-                        line = words[n] + ' ';
-                        y += 85;
-                    } else {
-                        line = testLine;
-                    }
-                }
-                ctx.fillText(line, width / 2, y);
+                ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+                ctx.drawImage(renderVideo, offsetX, offsetY, drawWidth, drawHeight);
 
                 requestAnimationFrame(drawFrame);
             };
 
+            renderVideo.play();
             drawFrame();
         }
     </script>

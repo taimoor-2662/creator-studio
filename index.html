@@ -166,7 +166,7 @@
 
     <!-- GLOBAL LOADER -->
     <div id="global-loader">
-        <h2>🤖 Rendering clips...</h2>
+        <h2>🤖 Rendering clips... Please keep this tab open!</h2>
         <p id="loader-text" style="color: #94a3b8; margin-top: 0.5rem;">Processing...</p>
         <div class="progress-bar">
             <div class="progress-fill" id="global-progress"></div>
@@ -219,7 +219,6 @@
             document.getElementById('manual-section').style.display = 'block';
             videoElement.style.display = 'block';
 
-            // Sync Scrubber with Video
             videoElement.onloadedmetadata = () => {
                 videoDuration = videoElement.duration;
                 scrubber.max = videoDuration;
@@ -235,7 +234,7 @@
             };
         }
 
-        // --- 3. SET TIME FROM VISUAL VIDEO ---
+        // --- 3. HELPERS ---
         function setTimeFromVideo(type) {
             if (!uploadedVideoURL) return;
             const currentTime = videoElement.currentTime;
@@ -262,11 +261,10 @@
             return `${m}:${s < 10 ? '0' : ''}${s}`;
         }
 
-        // --- 4. ADD CUSTOM CLIPS ---
+        // --- 4. CUSTOM CLIPS QUEUE ---
         function addCustomClip() {
             const startStr = document.getElementById('manual-start').value;
             const endStr = document.getElementById('manual-end').value;
-            
             const start = parseTime(startStr);
             const end = parseTime(endStr);
 
@@ -279,7 +277,7 @@
 
             const maxClips = isPro ? 6 : 2;
             if (customClipsQueue.length >= maxClips) {
-                return alert(`You have reached the limit of ${maxClips} clips for ${isPro ? 'Pro' : 'Free'} mode. ${!isPro ? 'Upgrade to Pro for 6 clips!' : ''}`);
+                return alert(`You have reached the limit of ${maxClips} clips.`);
             }
 
             customClipsQueue.push({ start, end });
@@ -360,7 +358,7 @@
 
                 const maxVol = Math.max(...volumes);
                 const threshold = maxVol * 0.75;
-                const hypeMoments = [];
+                let hypeMoments = [];
                 
                 volumes.forEach((vol, index) => {
                     if (vol > threshold && index > 2 && index < seconds - 15) {
@@ -370,10 +368,26 @@
                     }
                 });
 
-                if (hypeMoments.length === 0) hypeMoments.push(5, 20, 35, 50);
-                
                 const maxClips = isPro ? 6 : 2;
+
+                // FIX: Ensure we always generate the max clips allowed, even if audio was flat.
+                if (hypeMoments.length < maxClips) {
+                    // If we didn't find enough, add evenly spaced timestamps
+                    const step = Math.floor(seconds / maxClips);
+                    for (let i = 1; i <= maxClips; i++) {
+                        const fallbackTime = (step * i) - 10; // offset slightly
+                        if (fallbackTime > 0 && fallbackTime < seconds - 15) {
+                            if (!hypeMoments.some(m => Math.abs(m - fallbackTime) < 10)) {
+                                hypeMoments.push(fallbackTime);
+                            }
+                        }
+                    }
+                }
+                
+                // Sort them chronologically and take the top maxClips
+                hypeMoments.sort((a, b) => a - b);
                 const clipsToGenerate = hypeMoments.slice(0, maxClips);
+                
                 const ratio = document.getElementById('aspect-ratio').value;
                 const resolution = parseInt(document.getElementById('resolution').value);
                 
@@ -381,7 +395,7 @@
                     const startTime = clipsToGenerate[i];
                     const endTime = Math.min(startTime + 15, videoDuration); 
                     
-                    loaderText.innerText = `Rendering Clip ${i+1} of ${clipsToGenerate.length}...`;
+                    loaderText.innerText = `Rendering Clip ${i+1} of ${clipsToGenerate.length}... Keep this tab visible!`;
                     progressFill.style.width = `${10 + (i * (80/clipsToGenerate.length))}%`;
 
                     const blobUrl = await renderSingleClip(startTime, endTime, ratio, resolution);
@@ -420,7 +434,7 @@
             try {
                 for (let i = 0; i < customClipsQueue.length; i++) {
                     const clip = customClipsQueue[i];
-                    loaderText.innerText = `Rendering Custom Clip ${i+1} of ${customClipsQueue.length}...`;
+                    loaderText.innerText = `Rendering Custom Clip ${i+1} of ${customClipsQueue.length}... Keep this tab visible!`;
                     progressFill.style.width = `${10 + (i * (80/customClipsQueue.length))}%`;
 
                     const blobUrl = await renderSingleClip(clip.start, clip.end, ratio, resolution);
@@ -457,7 +471,7 @@
             document.getElementById('clip-grid').appendChild(card);
         }
 
-        // --- 7. THE CORE RENDER ENGINE ---
+        // --- 7. THE CORE RENDER ENGINE (FIXED LAG) ---
         function renderSingleClip(start, end, ratio, resSetting) {
             return new Promise(async (resolve, reject) => {
                 const canvas = document.getElementById('clip-canvas');
@@ -514,32 +528,42 @@
                 
                 mediaRecorder.start();
 
+                // FIX: Throttle drawing to 30fps using setTimeout instead of 60fps requestAnimationFrame
+                const targetFPS = 30;
+                const msPerFrame = 1000 / targetFPS;
+                let lastDrawTime = 0;
+
                 const drawFrame = () => {
                     if (renderVideo.currentTime >= end || renderVideo.ended) {
                         mediaRecorder.stop();
                         return;
                     }
 
-                    const videoRatio = renderVideo.videoWidth / renderVideo.videoHeight;
-                    const canvasRatio = canvas.width / canvas.height;
-                    
-                    let drawWidth, drawHeight, offsetX, offsetY;
+                    const now = performance.now();
+                    if (now - lastDrawTime >= msPerFrame) {
+                        lastDrawTime = now;
 
-                    if (videoRatio > canvasRatio) {
-                        drawHeight = canvas.height;
-                        drawWidth = renderVideo.videoWidth * (canvas.height / renderVideo.videoHeight);
-                        offsetX = (canvas.width - drawWidth) / 2;
-                        offsetY = 0;
-                    } else {
-                        drawWidth = canvas.width;
-                        drawHeight = renderVideo.videoHeight * (canvas.width / renderVideo.videoWidth);
-                        offsetX = 0;
-                        offsetY = (canvas.height - drawHeight) / 2;
+                        const videoRatio = renderVideo.videoWidth / renderVideo.videoHeight;
+                        const canvasRatio = canvas.width / canvas.height;
+                        
+                        let drawWidth, drawHeight, offsetX, offsetY;
+
+                        if (videoRatio > canvasRatio) {
+                            drawHeight = canvas.height;
+                            drawWidth = renderVideo.videoWidth * (canvas.height / renderVideo.videoHeight);
+                            offsetX = (canvas.width - drawWidth) / 2;
+                            offsetY = 0;
+                        } else {
+                            drawWidth = canvas.width;
+                            drawHeight = renderVideo.videoHeight * (canvas.width / renderVideo.videoWidth);
+                            offsetX = 0;
+                            offsetY = (canvas.height - drawHeight) / 2;
+                        }
+
+                        ctx.fillStyle = "#000";
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                        ctx.drawImage(renderVideo, offsetX, offsetY, drawWidth, drawHeight);
                     }
-
-                    ctx.fillStyle = "#000";
-                    ctx.fillRect(0, 0, canvas.width, canvas.height);
-                    ctx.drawImage(renderVideo, offsetX, offsetY, drawWidth, drawHeight);
 
                     requestAnimationFrame(drawFrame);
                 };

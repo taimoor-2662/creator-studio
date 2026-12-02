@@ -20,8 +20,8 @@
         
         /* Tier Toggle */
         .tier-toggle { display: flex; align-items: center; justify-content: space-between; background: rgba(245, 158, 11, 0.1); border: 1px solid var(--pro); padding: 1rem; border-radius: 0.5rem; margin-bottom: 1.5rem; }
-        .tier-toggle label { font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 10px; color: var(--pro); }
-        .switch { position: relative; display: inline-block; width: 50px; height: 28px; }
+        .tier-text { font-weight: bold; color: var(--text); }
+        .switch { position: relative; display: inline-block; width: 50px; height: 28px; flex-shrink: 0; }
         .switch input { opacity: 0; width: 0; height: 0; }
         .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #475569; transition: .4s; border-radius: 34px; }
         .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
@@ -29,15 +29,20 @@
         input:checked + .slider:before { transform: translateX(22px); }
 
         /* Video Preview */
-        .video-container { background: #000; border-radius: 0.5rem; overflow: hidden; margin-bottom: 1.5rem; display: flex; justify-content: center; align-items: center; min-height: 200px; border: 1px solid var(--border); }
-        #preview-video { max-width: 100%; max-height: 400px; display: none; }
+        .video-container { background: #000; border-radius: 0.5rem; overflow: hidden; margin-bottom: 1rem; display: flex; justify-content: center; align-items: center; min-height: 200px; border: 1px solid var(--border); }
+        #preview-video { width: 100%; max-height: 400px; display: none; }
+
+        /* Video Scrubber Helper */
+        .scrubber-container { display: none; margin-bottom: 1.5rem; padding: 0 10px; }
+        .scrubber { width: 100%; cursor: pointer; }
+        .time-display { text-align: center; font-size: 0.9rem; color: var(--primary); font-weight: bold; margin-top: 5px; }
 
         /* Controls Grid */
         .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
         @media (max-width: 600px) { .controls { grid-template-columns: 1fr; } }
-        .input-group { display: flex; flex-direction: column; }
+        .input-group { display: flex; flex-direction: column; width: 100%; }
         .input-group label { font-size: 0.9rem; color: #94a3b8; margin-bottom: 0.5rem; font-weight: 700; }
-        input[type="number"], input[type="text"], select { background: var(--input); border: 1px solid var(--border); padding: 0.75rem; border-radius: 0.5rem; color: white; font-size: 1rem; outline: none; width: 100%; }
+        input[type="text"], select { background: var(--input); border: 1px solid var(--border); padding: 0.75rem; border-radius: 0.5rem; color: white; font-size: 1rem; outline: none; width: 100%; }
         
         .btn { padding: 1rem; border-radius: 0.5rem; font-weight: 700; border: none; cursor: pointer; width: 100%; color: white; display: flex; justify-content: center; align-items: center; gap: 0.5rem; transition: 0.2s; font-size: 1.1rem; background: var(--primary); margin-bottom: 1rem; }
         .btn:active { transform: scale(0.98); }
@@ -45,13 +50,15 @@
         
         /* Manual Clip Section */
         .manual-section { border-top: 1px solid var(--border); padding-top: 1.5rem; margin-top: 1.5rem; display: none; }
-        .manual-inputs { display: flex; gap: 1rem; margin-bottom: 1rem; align-items: flex-end; }
-        .manual-inputs .input-group { flex: 1; }
-        .add-btn { background: #10b981; padding: 0.75rem; font-size: 1rem; margin-bottom: 0; width: auto; }
+        .manual-inputs { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1rem; }
+        .input-row { display: flex; gap: 10px; align-items: center; }
+        .set-btn { background: #8b5cf6; padding: 0.75rem; font-size: 0.9rem; width: auto; white-space: nowrap; margin-bottom: 0; }
+        .add-btn { background: #10b981; padding: 0.75rem; font-size: 1rem; margin-bottom: 0; width: 100%; margin-top: 10px;}
+        
         .custom-list { background: var(--input); padding: 1rem; border-radius: 0.5rem; margin-bottom: 1rem; display: none; }
-        .custom-list-item { display: flex; justify-content: space-between; margin-bottom: 0.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
+        .custom-list-item { display: flex; justify-content: space-between; margin-bottom: 0.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; font-size: 0.9rem; }
 
-        /* AI Suggestion Grid */
+        /* Clips Gallery */
         #ai-section { display: none; width: 100%; max-width: 900px; }
         .ai-title { font-size: 1.5rem; font-weight: 900; margin-bottom: 1rem; color: #f8fafc; text-align: center; }
         .clip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
@@ -62,7 +69,7 @@
         .clip-download-btn { background: #10b981; color: white; text-decoration: none; padding: 0.75rem; border-radius: 0.5rem; font-weight: bold; width: 100%; text-align: center; transition: 0.2s; margin-top: auto; }
         .clip-download-btn:hover { background: #059669; }
 
-        /* Loading / Progress */
+        /* Loading */
         #global-loader { display: none; text-align: center; background: var(--card); padding: 2rem; border-radius: 1rem; border: 1px solid var(--primary); width: 100%; max-width: 900px; margin-bottom: 2rem;}
         .progress-bar { width: 100%; height: 10px; background: #334155; border-radius: 999px; overflow: hidden; margin-top: 1rem; }
         .progress-fill { height: 100%; background: var(--primary); width: 0%; transition: width 0.3s; }
@@ -81,9 +88,7 @@
     <div class="card">
         <!-- TIER TOGGLE -->
         <div class="tier-toggle">
-            <label>
-                <span id="tier-name">Free Mode</span> (Max 2 Clips)
-            </label>
+            <span class="tier-text" id="tier-text">Free Mode (Max 2 Clips)</span>
             <label class="switch">
                 <input type="checkbox" id="pro-toggle" onchange="toggleTier()">
                 <span class="slider"></span>
@@ -98,6 +103,12 @@
 
         <div class="video-container" id="video-container">
             <video id="preview-video" controls></video>
+        </div>
+
+        <!-- VISUAL SCRUBBER -->
+        <div class="scrubber-container" id="scrubber-container">
+            <input type="range" class="scrubber" id="video-scrubber" min="0" max="100" value="0" step="0.1">
+            <div class="time-display" id="current-time-display">0:00</div>
         </div>
 
         <div class="controls" id="settings-controls" style="display: none;">
@@ -124,26 +135,36 @@
         <!-- MANUAL CLIPPING SECTION -->
         <div class="manual-section" id="manual-section">
             <h3 style="margin-bottom: 1rem; color: #cbd5e1;">✂️ Create Custom Clips</h3>
+            
             <div class="manual-inputs">
-                <div class="input-group">
-                    <label>Start (e.g. 1:15)</label>
-                    <input type="text" id="manual-start" placeholder="0:00">
+                <div class="input-row">
+                    <div class="input-group">
+                        <label>Start Time</label>
+                        <input type="text" id="manual-start" placeholder="0:00">
+                    </div>
+                    <button class="btn set-btn" onclick="setTimeFromVideo('start')" title="Use current video time">⏱️ Set from Video</button>
                 </div>
-                <div class="input-group">
-                    <label>End (e.g. 1:30)</label>
-                    <input type="text" id="manual-end" placeholder="0:15">
+                
+                <div class="input-row">
+                    <div class="input-group">
+                        <label>End Time</label>
+                        <input type="text" id="manual-end" placeholder="0:15">
+                    </div>
+                    <button class="btn set-btn" onclick="setTimeFromVideo('end')" title="Use current video time">⏱️ Set from Video</button>
                 </div>
-                <button class="btn add-btn" onclick="addCustomClip()">+ Add</button>
+                
+                <button class="btn add-btn" onclick="addCustomClip()">+ Add Clip to Queue</button>
             </div>
+
             <div class="custom-list" id="custom-list">
                 <h4 style="margin-bottom: 0.5rem; font-size: 0.9rem; color: #94a3b8;">Queued Clips:</h4>
                 <div id="custom-list-items"></div>
             </div>
-            <button class="btn" onclick="renderCustomClips()" id="render-custom-btn" style="display: none; background: #10b981;">🚀 Render Custom Clips</button>
+            <button class="btn" onclick="renderCustomClips()" id="render-custom-btn" style="display: none; background: #10b981; margin-top: 1rem;">🚀 Render Custom Clips</button>
         </div>
     </div>
 
-    <!-- GLOBAL LOADER FOR BATCH RENDERING -->
+    <!-- GLOBAL LOADER -->
     <div id="global-loader">
         <h2>🤖 Rendering clips...</h2>
         <p id="loader-text" style="color: #94a3b8; margin-top: 0.5rem;">Processing...</p>
@@ -162,25 +183,27 @@
 
     <script>
         let videoElement = document.getElementById('preview-video');
+        let scrubber = document.getElementById('video-scrubber');
+        let timeDisplay = document.getElementById('current-time-display');
         let uploadedVideoURL = null;
         let videoDuration = 0;
         let isPro = false;
-        let customClipsQueue = []; // Stores {start, end}
+        let customClipsQueue = [];
 
-        // 1. TIER TOGGLE
+        // --- 1. TIER TOGGLE ---
         function toggleTier() {
             isPro = document.getElementById('pro-toggle').checked;
-            const label = document.getElementById('tier-name');
+            const text = document.getElementById('tier-text');
             if (isPro) {
-                label.innerText = "PRO Mode";
-                label.style.color = "var(--pro)";
+                text.innerText = "PRO Mode (Max 6 Clips)";
+                text.style.color = "var(--pro)";
             } else {
-                label.innerText = "Free Mode";
-                label.style.color = "var(--text)";
+                text.innerText = "Free Mode (Max 2 Clips)";
+                text.style.color = "var(--text)";
             }
         }
 
-        // 2. Handle File Upload
+        // --- 2. HANDLE UPLOAD ---
         function handleUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -190,23 +213,46 @@
             
             document.getElementById('upload-box').style.display = 'none';
             document.getElementById('video-container').style.display = 'flex';
+            document.getElementById('scrubber-container').style.display = 'block';
             document.getElementById('settings-controls').style.display = 'grid';
             document.getElementById('generate-ai-btn').style.display = 'flex';
             document.getElementById('manual-section').style.display = 'block';
             videoElement.style.display = 'block';
 
+            // Sync Scrubber with Video
             videoElement.onloadedmetadata = () => {
                 videoDuration = videoElement.duration;
+                scrubber.max = videoDuration;
+            };
+
+            videoElement.ontimeupdate = () => {
+                scrubber.value = videoElement.currentTime;
+                timeDisplay.innerText = formatTime(videoElement.currentTime);
+            };
+
+            scrubber.oninput = () => {
+                videoElement.currentTime = scrubber.value;
             };
         }
 
-        // 3. Time Parsing Helper (Converts "1:30" to 90 seconds)
+        // --- 3. SET TIME FROM VISUAL VIDEO ---
+        function setTimeFromVideo(type) {
+            if (!uploadedVideoURL) return;
+            const currentTime = videoElement.currentTime;
+            const formatted = formatTime(currentTime);
+            
+            if (type === 'start') {
+                document.getElementById('manual-start').value = formatted;
+            } else {
+                document.getElementById('manual-end').value = formatted;
+            }
+        }
+
         function parseTime(timeStr) {
             if (!timeStr) return NaN;
             const parts = timeStr.split(':');
-            if (parts.length === 1) return parseFloat(parts[0]); // Just seconds
-            if (parts.length === 2) return (parseInt(parts[0]) * 60) + parseFloat(parts[1]); // MM:SS
-            if (parts.length === 3) return (parseInt(parts[0]) * 3600) + (parseInt(parts[1]) * 60) + parseFloat(parts[2]); // HH:MM:SS
+            if (parts.length === 1) return parseFloat(parts[0]);
+            if (parts.length === 2) return (parseInt(parts[0]) * 60) + parseFloat(parts[1]);
             return NaN;
         }
 
@@ -216,7 +262,7 @@
             return `${m}:${s < 10 ? '0' : ''}${s}`;
         }
 
-        // 4. Add Custom Clips to Queue
+        // --- 4. ADD CUSTOM CLIPS ---
         function addCustomClip() {
             const startStr = document.getElementById('manual-start').value;
             const endStr = document.getElementById('manual-end').value;
@@ -233,13 +279,12 @@
 
             const maxClips = isPro ? 6 : 2;
             if (customClipsQueue.length >= maxClips) {
-                return alert(`You have reached the limit of ${maxClips} clips for ${isPro ? 'Pro' : 'Free'} mode. ${!isPro ? 'Upgrade to Pro to add more!' : ''}`);
+                return alert(`You have reached the limit of ${maxClips} clips for ${isPro ? 'Pro' : 'Free'} mode. ${!isPro ? 'Upgrade to Pro for 6 clips!' : ''}`);
             }
 
             customClipsQueue.push({ start, end });
             updateCustomListUI();
             
-            // Clear inputs
             document.getElementById('manual-start').value = '';
             document.getElementById('manual-end').value = '';
         }
@@ -274,7 +319,7 @@
             updateCustomListUI();
         }
 
-        // 5. AI AUTO-GENERATION
+        // --- 5. AI AUTO-GENERATION ---
         async function findAndGenerateAIClips() {
             if (!uploadedVideoURL) return alert("Please upload a video first.");
 
@@ -294,7 +339,6 @@
                 loaderText.innerText = "Scanning audio for hype moments...";
                 progressFill.style.width = '10%';
                 
-                // ANALYZE AUDIO
                 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
                 const response = await fetch(uploadedVideoURL);
                 const arrayBuffer = await response.arrayBuffer();
@@ -328,23 +372,19 @@
 
                 if (hypeMoments.length === 0) hypeMoments.push(5, 20, 35, 50);
                 
-                // ENFORCE TIER LIMIT
                 const maxClips = isPro ? 6 : 2;
                 const clipsToGenerate = hypeMoments.slice(0, maxClips);
-
-                // RENDER CLIPS
                 const ratio = document.getElementById('aspect-ratio').value;
                 const resolution = parseInt(document.getElementById('resolution').value);
                 
                 for (let i = 0; i < clipsToGenerate.length; i++) {
                     const startTime = clipsToGenerate[i];
-                    const endTime = Math.min(startTime + 15, videoDuration); // 15 sec clips
+                    const endTime = Math.min(startTime + 15, videoDuration); 
                     
                     loaderText.innerText = `Rendering Clip ${i+1} of ${clipsToGenerate.length}...`;
                     progressFill.style.width = `${10 + (i * (80/clipsToGenerate.length))}%`;
 
                     const blobUrl = await renderSingleClip(startTime, endTime, ratio, resolution);
-                    
                     addClipToGallery(blobUrl, `Viral Moment ${i+1}`, startTime, endTime);
                 }
 
@@ -358,7 +398,7 @@
             }
         }
 
-        // 6. RENDER CUSTOM CLIPS
+        // --- 6. RENDER CUSTOM CLIPS ---
         async function renderCustomClips() {
             if (customClipsQueue.length === 0) return;
 
@@ -400,7 +440,6 @@
         function finishLoading(loader, btn) {
             loader.style.display = 'none';
             btn.disabled = false;
-            // Reset queue after successful render
             if (btn.id === 'render-custom-btn') {
                 customClipsQueue = [];
                 updateCustomListUI();
@@ -418,7 +457,7 @@
             document.getElementById('clip-grid').appendChild(card);
         }
 
-        // 7. THE CORE RENDER ENGINE
+        // --- 7. THE CORE RENDER ENGINE ---
         function renderSingleClip(start, end, ratio, resSetting) {
             return new Promise(async (resolve, reject) => {
                 const canvas = document.getElementById('clip-canvas');
@@ -446,7 +485,6 @@
                 const source = audioCtx.createMediaElementSource(renderVideo);
                 const dest = audioCtx.createMediaStreamDestination();
                 source.connect(dest);
-                // We do NOT connect to audioCtx.destination to avoid audio blasting while generating multiple clips
 
                 const videoStream = canvas.captureStream(30);
                 const combinedStream = new MediaStream([

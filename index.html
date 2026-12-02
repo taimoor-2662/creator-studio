@@ -43,6 +43,7 @@
         .input-group { display: flex; flex-direction: column; width: 100%; }
         .input-group label { font-size: 0.9rem; color: #94a3b8; margin-bottom: 0.5rem; font-weight: 700; }
         input[type="text"], select { background: var(--input); border: 1px solid var(--border); padding: 0.75rem; border-radius: 0.5rem; color: white; font-size: 1rem; outline: none; width: 100%; }
+        .warning-label { color: #fbbf24; font-size: 0.8rem; margin-top: 0.25rem; display: none; }
         
         .btn { padding: 1rem; border-radius: 0.5rem; font-weight: 700; border: none; cursor: pointer; width: 100%; color: white; display: flex; justify-content: center; align-items: center; gap: 0.5rem; transition: 0.2s; font-size: 1.1rem; background: var(--primary); margin-bottom: 1rem; }
         .btn:active { transform: scale(0.98); }
@@ -56,8 +57,7 @@
         .vo-btn { padding: 0.75rem 1rem; border-radius: 0.5rem; font-weight: bold; border: none; cursor: pointer; color: white; transition: 0.2s; }
         .vo-btn-record { background: #ef4444; }
         .vo-btn-record.recording { animation: pulse 1.5s infinite; }
-        .vo-btn-stop { background: #334155; display: none; }
-        .vo-btn-clear { background: #ef4444; display: none; width: auto; }
+        .vo-btn-clear { background: #ef4444; display: none; }
         .vo-preview { display: none; width: 100%; margin-top: 10px; }
         
         /* Manual Clip Section */
@@ -135,19 +135,22 @@
             </div>
             <div class="input-group">
                 <label>Resolution</label>
-                <select id="resolution">
+                <select id="resolution" onchange="checkResolutionWarning()">
                     <option value="480">480p (SD)</option>
                     <option value="720" selected>720p (HD)</option>
                     <option value="1080">1080p (Full HD)</option>
                     <option value="1440">1440p (2K)</option>
                     <option value="2160">2160p (4K)</option>
                 </select>
+                <span class="warning-label" id="res-warning">⚠️ Warning: Rendering 2K/4K in a browser will be extremely laggy and may crash your device.</span>
             </div>
         </div>
 
         <!-- AUDIO STUDIO -->
         <div class="audio-studio" id="audio-studio">
-            <h3>🎙️ Audio Controls</h3>
+            <h3>🎙️ Audio Studio</h3>
+            <p style="font-size: 0.85rem; color: #cbd5e1; margin-bottom: 1rem;">The voiceover you record here will be applied to any AI clips or Custom clips you generate below.</p>
+            
             <div class="checkbox-row">
                 <input type="checkbox" id="mute-original" style="width: 20px; height: 20px; cursor: pointer;">
                 <label for="mute-original" style="cursor: pointer; margin-bottom: 0;">Mute Original Video Audio</label>
@@ -158,9 +161,11 @@
                 <button class="vo-btn vo-btn-clear" id="btn-clear-vo" onclick="clearVoiceover()">🗑️ Clear Voiceover</button>
             </div>
             <audio class="vo-preview" id="vo-preview" controls></audio>
+            
+            <button class="btn" style="background: #8b5cf6; margin-top: 1rem; margin-bottom: 0;" onclick="renderOriginalWithVO()" id="btn-render-original">🎬 Apply Voiceover to Whole Video</button>
         </div>
         
-        <button class="btn" onclick="findAndGenerateAIClips()" id="generate-ai-btn" style="display: none;">✨ Auto-Generate AI Clips</button>
+        <button class="btn" onclick="findAndGenerateAIClips()" id="generate-ai-btn" style="display: none; margin-top: 1rem;">✨ Auto-Generate AI Clips</button>
 
         <!-- MANUAL CLIPPING SECTION -->
         <div class="manual-section" id="manual-section">
@@ -240,6 +245,16 @@
             }
         }
 
+        function checkResolutionWarning() {
+            const res = document.getElementById('resolution').value;
+            const warning = document.getElementById('res-warning');
+            if (res >= 1440) {
+                warning.style.display = 'block';
+            } else {
+                warning.style.display = 'none';
+            }
+        }
+
         // --- 2. HANDLE UPLOAD ---
         function handleUpload(event) {
             const file = event.target.files[0];
@@ -279,7 +294,6 @@
             const preview = document.getElementById('vo-preview');
 
             if (!isRecordingVO) {
-                // START RECORDING
                 try {
                     voiceoverStream = await navigator.mediaDevices.getUserMedia({ audio: true });
                     mediaRecorderVO = new MediaRecorder(voiceoverStream);
@@ -302,10 +316,9 @@
                     btnClear.style.display = 'none';
 
                 } catch (err) {
-                    alert("Microphone access denied or not available.");
+                    alert("Microphone access denied.");
                 }
             } else {
-                // STOP RECORDING
                 mediaRecorderVO.stop();
                 voiceoverStream.getTracks().forEach(t => t.stop());
                 isRecordingVO = false;
@@ -326,12 +339,8 @@
             if (!uploadedVideoURL) return;
             const currentTime = videoElement.currentTime;
             const formatted = formatTime(currentTime);
-            
-            if (type === 'start') {
-                document.getElementById('manual-start').value = formatted;
-            } else {
-                document.getElementById('manual-end').value = formatted;
-            }
+            if (type === 'start') document.getElementById('manual-start').value = formatted;
+            else document.getElementById('manual-end').value = formatted;
         }
 
         function parseTime(timeStr) {
@@ -348,28 +357,60 @@
             return `${m}:${s < 10 ? '0' : ''}${s}`;
         }
 
-        // --- 5. CUSTOM CLIPS QUEUE ---
+        // --- 5. RENDER ORIGINAL WITH VOICEOVER ---
+        async function renderOriginalWithVO() {
+            if (!uploadedVideoURL) return alert("Please upload a video first.");
+            if (!voiceoverURL && !document.getElementById('mute-original').checked) {
+                return alert("Please record a voiceover first, or mute the original audio.");
+            }
+
+            const btn = document.getElementById('btn-render-original');
+            const loader = document.getElementById('global-loader');
+            const progressFill = document.getElementById('global-progress');
+            const loaderText = document.getElementById('loader-text');
+            const gallery = document.getElementById('clip-grid');
+
+            btn.disabled = true;
+            loader.style.display = 'block';
+            gallery.innerHTML = '';
+            document.getElementById('ai-section').style.display = 'block';
+            document.getElementById('gallery-title').innerText = "🎬 Original Video with Voiceover";
+
+            const ratio = document.getElementById('aspect-ratio').value;
+            const resolution = parseInt(document.getElementById('resolution').value);
+            const isMuted = document.getElementById('mute-original').checked;
+
+            try {
+                loaderText.innerText = `Rendering Entire Video (${formatTime(videoDuration)})... Keep this tab open!`;
+                progressFill.style.width = '50%';
+
+                const blobUrl = await renderSingleClip(0, videoDuration, ratio, resolution, isMuted);
+                addClipToGallery(blobUrl, `Full Video with VO`, 0, videoDuration);
+
+                progressFill.style.width = '100%';
+                setTimeout(() => { finishLoading(loader, btn); }, 500);
+            } catch(e) {
+                console.error(e);
+                alert("Error: " + e.message);
+                finishLoading(loader, btn);
+            }
+        }
+
+        // --- 6. CUSTOM CLIPS QUEUE ---
         function addCustomClip() {
             const startStr = document.getElementById('manual-start').value;
             const endStr = document.getElementById('manual-end').value;
             const start = parseTime(startStr);
             const end = parseTime(endStr);
 
-            if (isNaN(start) || isNaN(end) || start >= end) {
-                return alert("Please enter valid times (e.g. 0:10 to 0:25).");
-            }
-            if (end > videoDuration) {
-                return alert("End time exceeds video length.");
-            }
+            if (isNaN(start) || isNaN(end) || start >= end) return alert("Please enter valid times (e.g. 0:10 to 0:25).");
+            if (end > videoDuration) return alert("End time exceeds video length.");
 
             const maxClips = isPro ? 6 : 2;
-            if (customClipsQueue.length >= maxClips) {
-                return alert(`You have reached the limit of ${maxClips} clips.`);
-            }
+            if (customClipsQueue.length >= maxClips) return alert(`You have reached the limit of ${maxClips} clips.`);
 
             customClipsQueue.push({ start, end });
             updateCustomListUI();
-            
             document.getElementById('manual-start').value = '';
             document.getElementById('manual-end').value = '';
         }
@@ -377,17 +418,14 @@
         function updateCustomListUI() {
             const list = document.getElementById('custom-list');
             const items = document.getElementById('custom-list-items');
-            
             if (customClipsQueue.length === 0) {
                 list.style.display = 'none';
                 document.getElementById('render-custom-btn').style.display = 'none';
                 return;
             }
-
             list.style.display = 'block';
             document.getElementById('render-custom-btn').style.display = 'flex';
             items.innerHTML = '';
-
             customClipsQueue.forEach((clip, index) => {
                 const div = document.createElement('div');
                 div.className = 'custom-list-item';
@@ -404,10 +442,9 @@
             updateCustomListUI();
         }
 
-        // --- 6. AI AUTO-GENERATION ---
+        // --- 7. AI AUTO-GENERATION ---
         async function findAndGenerateAIClips() {
             if (!uploadedVideoURL) return alert("Please upload a video first.");
-
             const btn = document.getElementById('generate-ai-btn');
             const loader = document.getElementById('global-loader');
             const progressFill = document.getElementById('global-progress');
@@ -456,7 +493,6 @@
                 });
 
                 const maxClips = isPro ? 6 : 2;
-
                 if (hypeMoments.length < maxClips) {
                     const step = Math.floor(seconds / maxClips);
                     for (let i = 1; i <= maxClips; i++) {
@@ -480,7 +516,7 @@
                     const startTime = clipsToGenerate[i];
                     const endTime = Math.min(startTime + 15, videoDuration); 
                     
-                    loaderText.innerText = `Rendering Clip ${i+1} of ${clipsToGenerate.length}... Keep this tab visible!`;
+                    loaderText.innerText = `Rendering Clip ${i+1} of ${clipsToGenerate.length}...`;
                     progressFill.style.width = `${10 + (i * (80/clipsToGenerate.length))}%`;
 
                     const blobUrl = await renderSingleClip(startTime, endTime, ratio, resolution, isMuted);
@@ -497,10 +533,9 @@
             }
         }
 
-        // --- 7. RENDER CUSTOM CLIPS ---
+        // --- 8. RENDER CUSTOM CLIPS ---
         async function renderCustomClips() {
             if (customClipsQueue.length === 0) return;
-
             const btn = document.getElementById('render-custom-btn');
             const loader = document.getElementById('global-loader');
             const progressFill = document.getElementById('global-progress');
@@ -520,7 +555,7 @@
             try {
                 for (let i = 0; i < customClipsQueue.length; i++) {
                     const clip = customClipsQueue[i];
-                    loaderText.innerText = `Rendering Custom Clip ${i+1} of ${customClipsQueue.length}... Keep this tab visible!`;
+                    loaderText.innerText = `Rendering Custom Clip ${i+1} of ${customClipsQueue.length}...`;
                     progressFill.style.width = `${10 + (i * (80/customClipsQueue.length))}%`;
 
                     const blobUrl = await renderSingleClip(clip.start, clip.end, ratio, resolution, isMuted);
@@ -557,43 +592,38 @@
             document.getElementById('clip-grid').appendChild(card);
         }
 
-        // --- 8. THE CORE RENDER ENGINE ---
+        // --- 9. THE CORE RENDER ENGINE ---
         function renderSingleClip(start, end, ratio, resSetting, muteOriginal) {
             return new Promise(async (resolve, reject) => {
                 const canvas = document.getElementById('clip-canvas');
                 const ctx = canvas.getContext('2d');
 
                 let canvasWidth, canvasHeight;
-                if (ratio === '9/16') {
-                    canvasWidth = resSetting; canvasHeight = resSetting * (16/9);
-                } else if (ratio === '1/1') {
-                    canvasWidth = resSetting; canvasHeight = resSetting;
-                } else { 
-                    canvasWidth = resSetting * (16/9); canvasHeight = resSetting;
-                }
+                if (ratio === '9/16') { canvasWidth = resSetting; canvasHeight = resSetting * (16/9); } 
+                else if (ratio === '1/1') { canvasWidth = resSetting; canvasHeight = resSetting; } 
+                else { canvasWidth = resSetting * (16/9); canvasHeight = resSetting; }
                 
                 canvas.width = Math.round(canvasWidth / 2) * 2;
                 canvas.height = Math.round(canvasHeight / 2) * 2;
 
                 const renderVideo = document.createElement('video');
                 renderVideo.src = uploadedVideoURL;
-                renderVideo.muted = true; // Always mute the element itself so it doesn't blast out loud. We will capture its audio via WebAudio API.
+                renderVideo.muted = true; // Always mute element, handle audio via WebAudio
                 
                 await new Promise(r => renderVideo.onloadedmetadata = r);
                 
                 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
                 const dest = audioCtx.createMediaStreamDestination();
                 
-                // Connect Original Video Audio (if not muted by user)
+                // Connect Original Video Audio
                 if (!muteOriginal) {
                     const videoSource = audioCtx.createMediaElementSource(renderVideo);
                     videoSource.connect(dest);
                 } else {
-                    // Still need to create it so it doesn't throw an error, but don't connect it to the destination
                     audioCtx.createMediaElementSource(renderVideo); 
                 }
 
-                // Connect Custom Voiceover (if it exists)
+                // Connect Voiceover
                 let voiceoverAudio = null;
                 if (voiceoverURL) {
                     voiceoverAudio = document.createElement('audio');
@@ -630,10 +660,9 @@
                 
                 mediaRecorder.start();
 
-                // Play both video and voiceover simultaneously
                 renderVideo.play();
                 if (voiceoverAudio) {
-                    voiceoverAudio.currentTime = 0; // Start VO from beginning of clip
+                    voiceoverAudio.currentTime = 0;
                     voiceoverAudio.play();
                 }
 

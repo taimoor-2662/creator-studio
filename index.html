@@ -6,7 +6,7 @@
     <title>Viral Clip Generator</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap');
-        :root { --bg: #0f172a; --card: #1e293b; --input: #0f172a; --primary: #3b82f6; --accent: #ef4444; --pro: #f59e0b; --text: #f8fafc; --border: #334155; }
+        :root { --bg: #0f172a; --card: #1e293b; --input: #0f172a; --primary: #3b82f6; --accent: #ef4444; --pro: #f59e0b; --text: #f8fafc; --border: #334155; --success: #10b981; }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; }
         body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 1rem; display: flex; flex-direction: column; align-items: center; }
         .header { text-align: center; margin: 2rem 0; }
@@ -48,6 +48,18 @@
         .btn:active { transform: scale(0.98); }
         .btn:disabled { opacity: 0.5; cursor: not-allowed; }
         
+        /* Audio Studio */
+        .audio-studio { background: rgba(59, 130, 246, 0.1); border: 1px solid var(--primary); padding: 1.5rem; border-radius: 0.5rem; margin-bottom: 1.5rem; display: none; }
+        .audio-studio h3 { color: var(--primary); margin-bottom: 1rem; }
+        .checkbox-row { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; font-size: 0.95rem; }
+        .voiceover-controls { display: flex; gap: 10px; margin-bottom: 1rem; flex-wrap: wrap; }
+        .vo-btn { padding: 0.75rem 1rem; border-radius: 0.5rem; font-weight: bold; border: none; cursor: pointer; color: white; transition: 0.2s; }
+        .vo-btn-record { background: #ef4444; }
+        .vo-btn-record.recording { animation: pulse 1.5s infinite; }
+        .vo-btn-stop { background: #334155; display: none; }
+        .vo-btn-clear { background: #ef4444; display: none; width: auto; }
+        .vo-preview { display: none; width: 100%; margin-top: 10px; }
+        
         /* Manual Clip Section */
         .manual-section { border-top: 1px solid var(--border); padding-top: 1.5rem; margin-top: 1.5rem; display: none; }
         .manual-inputs { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1rem; }
@@ -76,6 +88,7 @@
 
         canvas { display: none; }
         @keyframes popIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
     </style>
 </head>
 <body>
@@ -123,11 +136,28 @@
             <div class="input-group">
                 <label>Resolution</label>
                 <select id="resolution">
-                    <option value="480">480p</option>
+                    <option value="480">480p (SD)</option>
                     <option value="720" selected>720p (HD)</option>
                     <option value="1080">1080p (Full HD)</option>
+                    <option value="1440">1440p (2K)</option>
+                    <option value="2160">2160p (4K)</option>
                 </select>
             </div>
+        </div>
+
+        <!-- AUDIO STUDIO -->
+        <div class="audio-studio" id="audio-studio">
+            <h3>🎙️ Audio Controls</h3>
+            <div class="checkbox-row">
+                <input type="checkbox" id="mute-original" style="width: 20px; height: 20px; cursor: pointer;">
+                <label for="mute-original" style="cursor: pointer; margin-bottom: 0;">Mute Original Video Audio</label>
+            </div>
+            
+            <div class="voiceover-controls">
+                <button class="vo-btn vo-btn-record" id="btn-record-vo" onclick="toggleVoiceoverRecording()">🔴 Record Voiceover</button>
+                <button class="vo-btn vo-btn-clear" id="btn-clear-vo" onclick="clearVoiceover()">🗑️ Clear Voiceover</button>
+            </div>
+            <audio class="vo-preview" id="vo-preview" controls></audio>
         </div>
         
         <button class="btn" onclick="findAndGenerateAIClips()" id="generate-ai-btn" style="display: none;">✨ Auto-Generate AI Clips</button>
@@ -190,6 +220,13 @@
         let isPro = false;
         let customClipsQueue = [];
 
+        // Voiceover State
+        let voiceoverURL = null;
+        let mediaRecorderVO = null;
+        let voiceoverStream = null;
+        let voiceoverChunks = [];
+        let isRecordingVO = false;
+
         // --- 1. TIER TOGGLE ---
         function toggleTier() {
             isPro = document.getElementById('pro-toggle').checked;
@@ -215,6 +252,7 @@
             document.getElementById('video-container').style.display = 'flex';
             document.getElementById('scrubber-container').style.display = 'block';
             document.getElementById('settings-controls').style.display = 'grid';
+            document.getElementById('audio-studio').style.display = 'block';
             document.getElementById('generate-ai-btn').style.display = 'flex';
             document.getElementById('manual-section').style.display = 'block';
             videoElement.style.display = 'block';
@@ -234,7 +272,56 @@
             };
         }
 
-        // --- 3. HELPERS ---
+        // --- 3. VOICEOVER RECORDING LOGIC ---
+        async function toggleVoiceoverRecording() {
+            const btnRecord = document.getElementById('btn-record-vo');
+            const btnClear = document.getElementById('btn-clear-vo');
+            const preview = document.getElementById('vo-preview');
+
+            if (!isRecordingVO) {
+                // START RECORDING
+                try {
+                    voiceoverStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorderVO = new MediaRecorder(voiceoverStream);
+                    voiceoverChunks = [];
+
+                    mediaRecorderVO.ondataavailable = e => { if (e.data.size > 0) voiceoverChunks.push(e.data); };
+                    mediaRecorderVO.onstop = () => {
+                        const blob = new Blob(voiceoverChunks, { type: 'audio/webm' });
+                        voiceoverURL = URL.createObjectURL(blob);
+                        preview.src = voiceoverURL;
+                        preview.style.display = 'block';
+                        btnClear.style.display = 'inline-block';
+                    };
+
+                    mediaRecorderVO.start();
+                    isRecordingVO = true;
+                    btnRecord.innerHTML = "⏹️ Stop Recording";
+                    btnRecord.classList.add('recording');
+                    preview.style.display = 'none';
+                    btnClear.style.display = 'none';
+
+                } catch (err) {
+                    alert("Microphone access denied or not available.");
+                }
+            } else {
+                // STOP RECORDING
+                mediaRecorderVO.stop();
+                voiceoverStream.getTracks().forEach(t => t.stop());
+                isRecordingVO = false;
+                btnRecord.innerHTML = "🔴 Record Voiceover";
+                btnRecord.classList.remove('recording');
+            }
+        }
+
+        function clearVoiceover() {
+            voiceoverURL = null;
+            document.getElementById('vo-preview').style.display = 'none';
+            document.getElementById('vo-preview').src = '';
+            document.getElementById('btn-clear-vo').style.display = 'none';
+        }
+
+        // --- 4. HELPERS ---
         function setTimeFromVideo(type) {
             if (!uploadedVideoURL) return;
             const currentTime = videoElement.currentTime;
@@ -261,7 +348,7 @@
             return `${m}:${s < 10 ? '0' : ''}${s}`;
         }
 
-        // --- 4. CUSTOM CLIPS QUEUE ---
+        // --- 5. CUSTOM CLIPS QUEUE ---
         function addCustomClip() {
             const startStr = document.getElementById('manual-start').value;
             const endStr = document.getElementById('manual-end').value;
@@ -317,7 +404,7 @@
             updateCustomListUI();
         }
 
-        // --- 5. AI AUTO-GENERATION ---
+        // --- 6. AI AUTO-GENERATION ---
         async function findAndGenerateAIClips() {
             if (!uploadedVideoURL) return alert("Please upload a video first.");
 
@@ -370,12 +457,10 @@
 
                 const maxClips = isPro ? 6 : 2;
 
-                // FIX: Ensure we always generate the max clips allowed, even if audio was flat.
                 if (hypeMoments.length < maxClips) {
-                    // If we didn't find enough, add evenly spaced timestamps
                     const step = Math.floor(seconds / maxClips);
                     for (let i = 1; i <= maxClips; i++) {
-                        const fallbackTime = (step * i) - 10; // offset slightly
+                        const fallbackTime = (step * i) - 10; 
                         if (fallbackTime > 0 && fallbackTime < seconds - 15) {
                             if (!hypeMoments.some(m => Math.abs(m - fallbackTime) < 10)) {
                                 hypeMoments.push(fallbackTime);
@@ -384,12 +469,12 @@
                     }
                 }
                 
-                // Sort them chronologically and take the top maxClips
                 hypeMoments.sort((a, b) => a - b);
                 const clipsToGenerate = hypeMoments.slice(0, maxClips);
                 
                 const ratio = document.getElementById('aspect-ratio').value;
                 const resolution = parseInt(document.getElementById('resolution').value);
+                const isMuted = document.getElementById('mute-original').checked;
                 
                 for (let i = 0; i < clipsToGenerate.length; i++) {
                     const startTime = clipsToGenerate[i];
@@ -398,7 +483,7 @@
                     loaderText.innerText = `Rendering Clip ${i+1} of ${clipsToGenerate.length}... Keep this tab visible!`;
                     progressFill.style.width = `${10 + (i * (80/clipsToGenerate.length))}%`;
 
-                    const blobUrl = await renderSingleClip(startTime, endTime, ratio, resolution);
+                    const blobUrl = await renderSingleClip(startTime, endTime, ratio, resolution, isMuted);
                     addClipToGallery(blobUrl, `Viral Moment ${i+1}`, startTime, endTime);
                 }
 
@@ -412,7 +497,7 @@
             }
         }
 
-        // --- 6. RENDER CUSTOM CLIPS ---
+        // --- 7. RENDER CUSTOM CLIPS ---
         async function renderCustomClips() {
             if (customClipsQueue.length === 0) return;
 
@@ -430,6 +515,7 @@
 
             const ratio = document.getElementById('aspect-ratio').value;
             const resolution = parseInt(document.getElementById('resolution').value);
+            const isMuted = document.getElementById('mute-original').checked;
 
             try {
                 for (let i = 0; i < customClipsQueue.length; i++) {
@@ -437,7 +523,7 @@
                     loaderText.innerText = `Rendering Custom Clip ${i+1} of ${customClipsQueue.length}... Keep this tab visible!`;
                     progressFill.style.width = `${10 + (i * (80/customClipsQueue.length))}%`;
 
-                    const blobUrl = await renderSingleClip(clip.start, clip.end, ratio, resolution);
+                    const blobUrl = await renderSingleClip(clip.start, clip.end, ratio, resolution, isMuted);
                     addClipToGallery(blobUrl, `Custom Clip ${i+1}`, clip.start, clip.end);
                 }
 
@@ -471,8 +557,8 @@
             document.getElementById('clip-grid').appendChild(card);
         }
 
-        // --- 7. THE CORE RENDER ENGINE (FIXED LAG) ---
-        function renderSingleClip(start, end, ratio, resSetting) {
+        // --- 8. THE CORE RENDER ENGINE ---
+        function renderSingleClip(start, end, ratio, resSetting, muteOriginal) {
             return new Promise(async (resolve, reject) => {
                 const canvas = document.getElementById('clip-canvas');
                 const ctx = canvas.getContext('2d');
@@ -491,14 +577,30 @@
 
                 const renderVideo = document.createElement('video');
                 renderVideo.src = uploadedVideoURL;
-                renderVideo.muted = false; 
+                renderVideo.muted = true; // Always mute the element itself so it doesn't blast out loud. We will capture its audio via WebAudio API.
                 
                 await new Promise(r => renderVideo.onloadedmetadata = r);
                 
                 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                const source = audioCtx.createMediaElementSource(renderVideo);
                 const dest = audioCtx.createMediaStreamDestination();
-                source.connect(dest);
+                
+                // Connect Original Video Audio (if not muted by user)
+                if (!muteOriginal) {
+                    const videoSource = audioCtx.createMediaElementSource(renderVideo);
+                    videoSource.connect(dest);
+                } else {
+                    // Still need to create it so it doesn't throw an error, but don't connect it to the destination
+                    audioCtx.createMediaElementSource(renderVideo); 
+                }
+
+                // Connect Custom Voiceover (if it exists)
+                let voiceoverAudio = null;
+                if (voiceoverURL) {
+                    voiceoverAudio = document.createElement('audio');
+                    voiceoverAudio.src = voiceoverURL;
+                    const voSource = audioCtx.createMediaElementSource(voiceoverAudio);
+                    voSource.connect(dest);
+                }
 
                 const videoStream = canvas.captureStream(30);
                 const combinedStream = new MediaStream([
@@ -528,7 +630,13 @@
                 
                 mediaRecorder.start();
 
-                // FIX: Throttle drawing to 30fps using setTimeout instead of 60fps requestAnimationFrame
+                // Play both video and voiceover simultaneously
+                renderVideo.play();
+                if (voiceoverAudio) {
+                    voiceoverAudio.currentTime = 0; // Start VO from beginning of clip
+                    voiceoverAudio.play();
+                }
+
                 const targetFPS = 30;
                 const msPerFrame = 1000 / targetFPS;
                 let lastDrawTime = 0;
@@ -536,6 +644,7 @@
                 const drawFrame = () => {
                     if (renderVideo.currentTime >= end || renderVideo.ended) {
                         mediaRecorder.stop();
+                        if (voiceoverAudio) voiceoverAudio.pause();
                         return;
                     }
 
@@ -568,7 +677,6 @@
                     requestAnimationFrame(drawFrame);
                 };
 
-                renderVideo.play();
                 drawFrame();
             });
         }

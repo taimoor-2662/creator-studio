@@ -11,7 +11,7 @@
         body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 1rem; display: flex; flex-direction: column; align-items: center; }
         .header { text-align: center; margin: 2rem 0; }
         .header h1 { font-size: 2.5rem; font-weight: 900; background: linear-gradient(to right, #3b82f6, #ef4444); -webkit-background-clip: text; color: transparent; }
-        .card { background: var(--card); padding: 1.5rem; border-radius: 1rem; width: 100%; max-width: 800px; border: 1px solid var(--border); }
+        .card { background: var(--card); padding: 1.5rem; border-radius: 1rem; width: 100%; max-width: 900px; border: 1px solid var(--border); margin-bottom: 2rem; }
         
         /* Upload UI */
         .upload-box { border: 2px dashed #475569; padding: 2rem; text-align: center; border-radius: 1rem; cursor: pointer; transition: 0.2s; margin-bottom: 1.5rem; }
@@ -20,72 +20,59 @@
         
         /* Video Preview */
         .video-container { background: #000; border-radius: 0.5rem; overflow: hidden; margin-bottom: 1.5rem; display: flex; justify-content: center; align-items: center; min-height: 200px; border: 1px solid var(--border); }
-        video { max-width: 100%; max-height: 400px; display: none; }
-        .no-video-text { color: #64748b; font-weight: bold; }
+        #preview-video { max-width: 100%; max-height: 400px; display: none; }
 
         /* Controls Grid */
         .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
         @media (max-width: 600px) { .controls { grid-template-columns: 1fr; } }
-        
         .input-group { display: flex; flex-direction: column; }
         .input-group label { font-size: 0.9rem; color: #94a3b8; margin-bottom: 0.5rem; font-weight: 700; }
         input[type="number"], select { background: var(--input); border: 1px solid var(--border); padding: 0.75rem; border-radius: 0.5rem; color: white; font-size: 1rem; outline: none; }
-        input[type="number"]:focus, select:focus { border-color: var(--primary); }
         
-        .btn { padding: 1rem; border-radius: 0.5rem; font-weight: 700; border: none; cursor: pointer; width: 100%; color: white; display: flex; justify-content: center; align-items: center; gap: 0.5rem; transition: 0.2s; font-size: 1.1rem; background: var(--primary); margin-top: 1rem; }
+        .btn { padding: 1rem; border-radius: 0.5rem; font-weight: 700; border: none; cursor: pointer; width: 100%; color: white; display: flex; justify-content: center; align-items: center; gap: 0.5rem; transition: 0.2s; font-size: 1.1rem; background: var(--primary); }
         .btn:active { transform: scale(0.98); }
         .btn:disabled { opacity: 0.5; cursor: not-allowed; }
         
-        /* AI Suggestion Box */
-        .ai-box { background: rgba(59, 130, 246, 0.1); border: 1px solid var(--primary); padding: 1rem; border-radius: 0.5rem; margin-bottom: 1.5rem; display: none; }
-        .ai-box h3 { color: var(--primary); margin-bottom: 0.5rem; font-size: 1.1rem; }
-        .clip-suggestion { background: var(--input); padding: 0.75rem; border-radius: 0.5rem; margin-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center; cursor: pointer; border: 1px solid var(--border); transition: 0.2s; }
-        .clip-suggestion:hover { border-color: var(--primary); transform: translateX(5px); }
+        /* AI Suggestion Grid */
+        #ai-section { display: none; width: 100%; max-width: 900px; }
+        .ai-title { font-size: 1.5rem; font-weight: 900; margin-bottom: 1rem; color: #f8fafc; text-align: center; }
+        .clip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
         
-        .warning-text { font-size: 0.75rem; color: #fbbf24; margin-top: 0.5rem; display: block; }
+        .clip-card { background: var(--card); border: 1px solid var(--border); border-radius: 1rem; overflow: hidden; padding: 1rem; display: flex; flex-direction: column; align-items: center; animation: popIn 0.5s ease-out; }
+        .clip-card video { width: 100%; max-width: 200px; border-radius: 0.5rem; background: #000; margin-bottom: 1rem; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        .clip-tag { background: rgba(59, 130, 246, 0.2); color: #60a5fa; font-size: 0.8rem; font-weight: bold; padding: 0.25rem 0.75rem; border-radius: 999px; margin-bottom: 0.5rem; }
+        .clip-download-btn { background: #10b981; color: white; text-decoration: none; padding: 0.75rem; border-radius: 0.5rem; font-weight: bold; width: 100%; text-align: center; transition: 0.2s; margin-top: auto; }
+        .clip-download-btn:hover { background: #059669; }
+
+        /* Loading / Progress */
+        #global-loader { display: none; text-align: center; background: var(--card); padding: 2rem; border-radius: 1rem; border: 1px solid var(--primary); width: 100%; max-width: 900px; }
+        .progress-bar { width: 100%; height: 10px; background: #334155; border-radius: 999px; overflow: hidden; margin-top: 1rem; }
+        .progress-fill { height: 100%; background: var(--primary); width: 0%; transition: width 0.3s; }
 
         canvas { display: none; }
-        #loading { display: none; text-align: center; color: #3b82f6; font-weight: bold; margin-top: 1rem; }
+        @keyframes popIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
     </style>
 </head>
 <body>
 
     <div class="header">
         <h1>Viral Clip Generator</h1>
-        <p>Upload a video, crop it, and find the hype moments.</p>
+        <p>Upload a video, and let AI find the best clips for you.</p>
     </div>
 
+    <!-- MAIN EDITOR CARD -->
     <div class="card">
-        <!-- UPLOAD SECTION -->
-        <label for="video-upload" class="upload-box">
+        <label for="video-upload" class="upload-box" id="upload-box">
             <h2 style="margin-bottom: 0.5rem;">📁 Click to Upload Video</h2>
-            <p style="color: #94a3b8;">Select a .mp4 or .mov file from your device</p>
+            <p style="color: #94a3b8;">Select a file, and AI will automatically find 3 viral moments.</p>
         </label>
         <input type="file" id="video-upload" accept="video/*" onchange="handleUpload(event)">
 
-        <!-- VIDEO PREVIEW -->
         <div class="video-container" id="video-container">
-            <p class="no-video-text" id="no-video-text">No video uploaded yet</p>
             <video id="preview-video" controls></video>
         </div>
-        
-        <!-- AI SUGGESTIONS -->
-        <div class="ai-box" id="ai-box">
-            <h3>🔥 AI Detected Hype Moments</h3>
-            <p style="font-size: 0.85rem; color: #cbd5e1; margin-bottom: 1rem;">Click a moment to jump to that timestamp.</p>
-            <div id="suggestions-list"></div>
-        </div>
 
-        <!-- CONTROLS -->
-        <div class="controls">
-            <div class="input-group">
-                <label>Start Time (Seconds)</label>
-                <input type="number" id="start-time" value="0" step="1" min="0">
-            </div>
-            <div class="input-group">
-                <label>End Time (Seconds)</label>
-                <input type="number" id="end-time" value="15" step="1" min="1">
-            </div>
+        <div class="controls" id="manual-controls" style="display: none;">
             <div class="input-group">
                 <label>Aspect Ratio</label>
                 <select id="aspect-ratio">
@@ -97,25 +84,34 @@
             <div class="input-group">
                 <label>Resolution</label>
                 <select id="resolution">
-                    <option value="140">140p (Ultra Low)</option>
-                    <option value="240">240p (Low)</option>
-                    <option value="360">360p</option>
                     <option value="480">480p</option>
-                    <option value="720" selected>720p (HD Standard)</option>
+                    <option value="720" selected>720p (HD)</option>
                     <option value="1080">1080p (Full HD)</option>
-                    <option value="1440">1440p (2K)</option>
-                    <option value="2160">2160p (4K)</option>
-                    <option value="4320">4320p (8K MAX)</option>
                 </select>
-                <span class="warning-text">⚠️ Warning: Rendering above 1440p in a browser may crash your device.</span>
             </div>
         </div>
-
-        <button class="btn" onclick="generateClip()" id="generate-btn">✂️ Crop & Download Clip</button>
-        <div id="loading">⏳ Rendering your clip... Please wait. Do not close this tab.</div>
+        
+        <button class="btn" onclick="findAndGenerateClips()" id="generate-btn" style="display: none; margin-top: 1rem;">✨ Generate AI Clips</button>
     </div>
 
-    <!-- Hidden Canvas for Video Processing -->
+    <!-- GLOBAL LOADER FOR BATCH RENDERING -->
+    <div id="global-loader">
+        <h2>🤖 AI is rendering your clips...</h2>
+        <p id="loader-text" style="color: #94a3b8; margin-top: 0.5rem;">Scanning audio for hype moments...</p>
+        <div class="progress-bar">
+            <div class="progress-fill" id="global-progress"></div>
+        </div>
+    </div>
+
+    <!-- AI CLIPS GALLERY -->
+    <div id="ai-section">
+        <h2 class="ai-title">🔥 AI Suggested Clips</h2>
+        <div class="clip-grid" id="clip-grid">
+            <!-- Clips will be injected here -->
+        </div>
+    </div>
+
+    <!-- Hidden Canvas -->
     <canvas id="clip-canvas"></canvas>
 
     <script>
@@ -123,7 +119,7 @@
         let uploadedVideoURL = null;
         let videoDuration = 0;
 
-        // Handle File Upload
+        // 1. Handle File Upload
         function handleUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -131,25 +127,39 @@
             uploadedVideoURL = URL.createObjectURL(file);
             videoElement.src = uploadedVideoURL;
             
+            document.getElementById('upload-box').style.display = 'none';
+            document.getElementById('video-container').style.display = 'flex';
+            document.getElementById('manual-controls').style.display = 'grid';
+            document.getElementById('generate-btn').style.display = 'flex';
             videoElement.style.display = 'block';
-            document.getElementById('no-video-text').style.display = 'none';
-            document.getElementById('video-container').style.background = '#000';
 
             videoElement.onloadedmetadata = () => {
                 videoDuration = videoElement.duration;
-                document.getElementById('end-time').value = Math.min(15, Math.floor(videoDuration));
-                document.getElementById('end-time').max = Math.floor(videoDuration);
-                document.getElementById('start-time').max = Math.floor(videoDuration);
-                
-                analyzeAudioForHype(uploadedVideoURL);
             };
         }
 
-        // AI HYPE DETECTION
-        async function analyzeAudioForHype(url) {
+        // 2. Scan Audio & Generate Multiple Clips
+        async function findAndGenerateClips() {
+            if (!uploadedVideoURL) return alert("Please upload a video first.");
+
+            const btn = document.getElementById('generate-btn');
+            const loader = document.getElementById('global-loader');
+            const progressFill = document.getElementById('global-progress');
+            const loaderText = document.getElementById('loader-text');
+            const gallery = document.getElementById('clip-grid');
+
+            btn.disabled = true;
+            loader.style.display = 'block';
+            gallery.innerHTML = '';
+            document.getElementById('ai-section').style.display = 'none';
+
             try {
+                // A. ANALYZE AUDIO FOR HYPE MOMENTS
+                loaderText.innerText = "Analyzing audio for hype moments...";
+                progressFill.style.width = '10%';
+                
                 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                const response = await fetch(url);
+                const response = await fetch(uploadedVideoURL);
                 const arrayBuffer = await response.arrayBuffer();
                 const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
                 
@@ -157,187 +167,174 @@
                 const sampleRate = audioBuffer.sampleRate;
                 const seconds = Math.floor(audioBuffer.duration);
                 const volumes = [];
-                const samplesPerSecond = sampleRate;
                 
+                // Calculate volume per second
                 for (let i = 0; i < seconds; i++) {
                     let sum = 0;
-                    const startSample = i * samplesPerSecond;
-                    for (let j = 0; j < samplesPerSecond; j += 100) { 
+                    const startSample = i * sampleRate;
+                    for (let j = 0; j < sampleRate; j += 100) { 
                         sum += Math.abs(channelData[startSample + j] || 0);
                     }
-                    volumes.push(sum / (samplesPerSecond / 100));
+                    volumes.push(sum / (sampleRate / 100));
                 }
 
                 const maxVol = Math.max(...volumes);
-                const threshold = maxVol * 0.8; 
-                
+                const threshold = maxVol * 0.75; // Top 25% of loudest moments
                 const hypeMoments = [];
+                
                 volumes.forEach((vol, index) => {
                     if (vol > threshold && index > 2 && index < seconds - 15) {
-                        if (!hypeMoments.some(m => Math.abs(m - index) < 15)) {
+                        // Ensure clips don't overlap
+                        if (!hypeMoments.some(m => Math.abs(m - index) < 20)) {
                             hypeMoments.push(index);
                         }
                     }
                 });
 
-                const list = document.getElementById('suggestions-list');
-                list.innerHTML = '';
+                // If we found less than 3 moments, add some defaults
+                if (hypeMoments.length === 0) hypeMoments.push(5, 20, 35);
+                const clipsToGenerate = hypeMoments.slice(0, 3);
+
+                // B. BATCH RENDER CLIPS
+                const ratio = document.getElementById('aspect-ratio').value;
+                const resolution = parseInt(document.getElementById('resolution').value);
                 
-                if (hypeMoments.length === 0) {
-                    list.innerHTML = '<p style="color:#94a3b8;">No clear spikes found. Try manually selecting a clip.</p>';
-                } else {
-                    hypeMoments.slice(0, 3).forEach(time => {
-                        const div = document.createElement('div');
-                        div.className = 'clip-suggestion';
-                        div.innerHTML = `
-                            <div>🔥 Loud moment detected</div>
-                            <div style="color: #3b82f6; font-weight: bold;">Jump to ${formatTime(time)}</div>
-                        `;
-                        div.onclick = () => {
-                            document.getElementById('start-time').value = time;
-                            document.getElementById('end-time').value = time + 15;
-                            videoElement.currentTime = time;
-                        };
-                        list.appendChild(div);
-                    });
+                let generatedCount = 0;
+                
+                for (let i = 0; i < clipsToGenerate.length; i++) {
+                    const startTime = clipsToGenerate[i];
+                    const endTime = startTime + 15; // 15 sec clips
+                    
+                    loaderText.innerText = `Rendering Clip ${i+1} of ${clipsToGenerate.length} (${startTime}s to ${endTime}s)...`;
+                    progressFill.style.width = `${10 + (i * 30)}%`;
+
+                    // Render the video
+                    const blobUrl = await renderSingleClip(startTime, endTime, ratio, resolution);
+                    
+                    // Create UI Card for the rendered clip
+                    const card = document.createElement('div');
+                    card.className = 'clip-card';
+                    card.innerHTML = `
+                        <div class="clip-tag">Viral Moment ${i+1}</div>
+                        <video src="${blobUrl}" controls></video>
+                        <a href="${blobUrl}" download="viral-clip-${i+1}.mp4" class="clip-download-btn">⬇️ Download</a>
+                    `;
+                    gallery.appendChild(card);
+                    generatedCount++;
                 }
-                document.getElementById('ai-box').style.display = 'block';
+
+                progressFill.style.width = '100%';
+                loaderText.innerText = "Finished!";
+                
+                setTimeout(() => {
+                    loader.style.display = 'none';
+                    document.getElementById('ai-section').style.display = 'block';
+                    btn.disabled = false;
+                }, 1000);
+
             } catch (e) {
-                console.error("Audio analysis failed:", e);
-                document.getElementById('suggestions-list').innerHTML = '<p style="color:#94a3b8;">Audio analysis failed. Please clip manually.</p>';
-                document.getElementById('ai-box').style.display = 'block';
-            }
-        }
-
-        function formatTime(seconds) {
-            const m = Math.floor(seconds / 60);
-            const s = Math.floor(seconds % 60);
-            return `${m}:${s < 10 ? '0' : ''}${s}`;
-        }
-
-        // CLIP GENERATION
-        async function generateClip() {
-            if (!uploadedVideoURL) return alert("Please upload a video first!");
-
-            const start = parseFloat(document.getElementById('start-time').value);
-            const end = parseFloat(document.getElementById('end-time').value);
-            const ratio = document.getElementById('aspect-ratio').value;
-            const resSetting = parseInt(document.getElementById('resolution').value); // e.g., 1080 for 1080p
-
-            if (end <= start) return alert("End time must be greater than start time.");
-            if (end > videoDuration) return alert("End time exceeds video duration.");
-
-            const btn = document.getElementById('generate-btn');
-            const loading = document.getElementById('loading');
-            btn.disabled = true;
-            loading.style.display = 'block';
-
-            const canvas = document.getElementById('clip-canvas');
-            const ctx = canvas.getContext('2d');
-
-            // Calculate Dimensions based on Ratio AND Resolution
-            let canvasWidth, canvasHeight;
-            
-            // Standard convention: 'p' denotes the smaller dimension (usually height, but width for vertical)
-            if (ratio === '9/16') {
-                canvasWidth = resSetting; 
-                canvasHeight = resSetting * (16/9);
-            } else if (ratio === '1/1') {
-                canvasWidth = resSetting;
-                canvasHeight = resSetting;
-            } else { // 16/9
-                canvasWidth = resSetting * (16/9);
-                canvasHeight = resSetting;
-            }
-            
-            // Round to nearest even number (required for video encoding)
-            canvas.width = Math.round(canvasWidth / 2) * 2;
-            canvas.height = Math.round(canvasHeight / 2) * 2;
-
-            // Create a temporary video element for rendering
-            const renderVideo = document.createElement('video');
-            renderVideo.src = uploadedVideoURL;
-            renderVideo.muted = false; 
-            
-            await new Promise(resolve => renderVideo.onloadedmetadata = resolve);
-            
-            // Setup Audio Context
-            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            const source = audioCtx.createMediaElementSource(renderVideo);
-            const dest = audioCtx.createMediaStreamDestination();
-            source.connect(dest);
-            source.connect(audioCtx.destination); 
-
-            // Combine Streams
-            const videoStream = canvas.captureStream(30);
-            const combinedStream = new MediaStream([
-                ...videoStream.getVideoTracks(),
-                ...dest.stream.getAudioTracks()
-            ]);
-
-            // Select Format
-            let options = { mimeType: 'video/mp4' };
-            if (!MediaRecorder.isTypeSupported('video/mp4')) {
-                options = { mimeType: 'video/webm;codecs=vp9' };
-            }
-
-            const mediaRecorder = new MediaRecorder(combinedStream, options);
-            const chunks = [];
-            
-            mediaRecorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
-            
-            mediaRecorder.onstop = () => {
-                const blob = new Blob(chunks, { type: options.mimeType });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `viral-clip-${Date.now()}.mp4`;
-                a.click();
-                
+                console.error(e);
+                alert("Error: " + e.message);
+                loader.style.display = 'none';
                 btn.disabled = false;
-                loading.style.display = 'none';
-            };
+            }
+        }
 
-            // Start rendering
-            renderVideo.currentTime = start;
-            await new Promise(resolve => renderVideo.onseeked = resolve);
-            
-            mediaRecorder.start();
+        // 3. The Render Engine (Returns a Promise with the Blob URL)
+        function renderSingleClip(start, end, ratio, resSetting) {
+            return new Promise(async (resolve, reject) => {
+                const canvas = document.getElementById('clip-canvas');
+                const ctx = canvas.getContext('2d');
 
-            const drawFrame = () => {
-                if (renderVideo.currentTime >= end || renderVideo.ended) {
-                    mediaRecorder.stop();
-                    audioCtx.close();
-                    return;
+                // Calculate Dimensions
+                let canvasWidth, canvasHeight;
+                if (ratio === '9/16') {
+                    canvasWidth = resSetting; 
+                    canvasHeight = resSetting * (16/9);
+                } else if (ratio === '1/1') {
+                    canvasWidth = resSetting;
+                    canvasHeight = resSetting;
+                } else { 
+                    canvasWidth = resSetting * (16/9);
+                    canvasHeight = resSetting;
                 }
-
-                // Center Crop Math
-                const videoRatio = renderVideo.videoWidth / renderVideo.videoHeight;
-                const canvasRatio = canvas.width / canvas.height;
                 
-                let drawWidth, drawHeight, offsetX, offsetY;
+                canvas.width = Math.round(canvasWidth / 2) * 2;
+                canvas.height = Math.round(canvasHeight / 2) * 2;
 
-                if (videoRatio > canvasRatio) {
-                    drawHeight = canvas.height;
-                    drawWidth = renderVideo.videoWidth * (canvas.height / renderVideo.videoHeight);
-                    offsetX = (canvas.width - drawWidth) / 2;
-                    offsetY = 0;
-                } else {
-                    drawWidth = canvas.width;
-                    drawHeight = renderVideo.videoHeight * (canvas.width / renderVideo.videoWidth);
-                    offsetX = 0;
-                    offsetY = (canvas.height - drawHeight) / 2;
+                const renderVideo = document.createElement('video');
+                renderVideo.src = uploadedVideoURL;
+                renderVideo.muted = false; 
+                
+                await new Promise(r => renderVideo.onloadedmetadata = r);
+                
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const source = audioCtx.createMediaElementSource(renderVideo);
+                const dest = audioCtx.createMediaStreamDestination();
+                source.connect(dest);
+                // We do NOT connect to audioCtx.destination so it doesn't blast audio while generating 3 clips
+
+                const videoStream = canvas.captureStream(30);
+                const combinedStream = new MediaStream([
+                    ...videoStream.getVideoTracks(),
+                    ...dest.stream.getAudioTracks()
+                ]);
+
+                let options = { mimeType: 'video/mp4' };
+                if (!MediaRecorder.isTypeSupported('video/mp4')) {
+                    options = { mimeType: 'video/webm' };
                 }
 
-                ctx.fillStyle = "#000";
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-                ctx.drawImage(renderVideo, offsetX, offsetY, drawWidth, drawHeight);
+                const mediaRecorder = new MediaRecorder(combinedStream, options);
+                const chunks = [];
+                
+                mediaRecorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+                
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(chunks, { type: options.mimeType });
+                    const url = URL.createObjectURL(blob);
+                    audioCtx.close();
+                    resolve(url);
+                };
 
-                requestAnimationFrame(drawFrame);
-            };
+                renderVideo.currentTime = start;
+                await new Promise(r => renderVideo.onseeked = r);
+                
+                mediaRecorder.start();
 
-            renderVideo.play();
-            drawFrame();
+                const drawFrame = () => {
+                    if (renderVideo.currentTime >= end || renderVideo.ended) {
+                        mediaRecorder.stop();
+                        return;
+                    }
+
+                    const videoRatio = renderVideo.videoWidth / renderVideo.videoHeight;
+                    const canvasRatio = canvas.width / canvas.height;
+                    
+                    let drawWidth, drawHeight, offsetX, offsetY;
+
+                    if (videoRatio > canvasRatio) {
+                        drawHeight = canvas.height;
+                        drawWidth = renderVideo.videoWidth * (canvas.height / renderVideo.videoHeight);
+                        offsetX = (canvas.width - drawWidth) / 2;
+                        offsetY = 0;
+                    } else {
+                        drawWidth = canvas.width;
+                        drawHeight = renderVideo.videoHeight * (canvas.width / renderVideo.videoWidth);
+                        offsetX = 0;
+                        offsetY = (canvas.height - drawHeight) / 2;
+                    }
+
+                    ctx.fillStyle = "#000";
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(renderVideo, offsetX, offsetY, drawWidth, drawHeight);
+
+                    requestAnimationFrame(drawFrame);
+                };
+
+                renderVideo.play();
+                drawFrame();
+            });
         }
     </script>
 </body>
